@@ -238,6 +238,8 @@ export const EN: Readonly<Record<StringKey, string>> = {
   'net.sleep_waiting': 'In bed: {0} of {1}. The night passes when everyone lies down.',
   'net.refused_closed': 'The room was closed.',
   'net.refused_kicked': 'The host removed you from the room.',
+  'net.no_address': 'The browser found no local address. Check Wi-Fi and permission to access the local network.',
+  'net.retry': 'Try again',
   'net.failed': 'The devices did not connect. Are both on the same Wi-Fi network? Guest networks usually isolate devices from each other.',
   'net.connected': 'In the room! The world belongs to the host.',
   'net.connection_lost': 'Lost the connection to the host. Back to the title…',

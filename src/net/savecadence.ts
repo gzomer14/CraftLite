@@ -44,6 +44,11 @@ export function signature(slots: readonly (ItemStack | null)[], level: number): 
     h = Math.imul(h ^ (s === null ? 0xffff : s.item), 0x01000193);
     h = Math.imul(h ^ (s === null ? 0 : s.count | (s.damage << 8)), 0x01000193);
     h = Math.imul(h ^ (s?.ench ?? 0), 0x01000193);
+    const name = s?.name ?? '';
+    h = Math.imul(h ^ name.length, 0x01000193);
+    for (let j = 0; j < name.length; j++) {
+      h = Math.imul(h ^ name.charCodeAt(j), 0x01000193);
+    }
   }
   return h >>> 0;
 }

@@ -3631,3 +3631,22 @@ Aceite: **`npm run ui:fit`** — 25 telas em 640×360 e 844×390, nenhuma rola. 
 - Os casos estão em `tests/m33.test.ts`, `tests/dimensionrace.test.ts` e `tests/archive.test.ts`.
   O Chromium usa um mundo descartável para interromper uma importação na última escrita e
   conferir as chaves em todos os armazenamentos do IndexedDB.
+
+---
+
+## Acrescentado em 2026-12-13 21:11 UTC — detalhe do M34 ao fechar o M35
+
+### M34 — Inventário e fabricação ✅ — 2026-12-13
+
+- O campo opcional `PlayerSave.inTransit` guarda cópias do cursor e das entradas da bancada
+  3×3, da bigorna e da mesa de encantamento. A grade 2×2 continua nos slots antigos. Ao abrir
+  o mundo, o jogador recebe os itens na mochila. Só a sobra cai aos pés dele, depois de
+  restaurar os itens daquela dimensão. As prévias de fabricação e da bigorna ficam de fora.
+- Shift verifica o espaço antes de cada receita e para na última que cabe inteira. O livro
+  de receitas devolve uma única vez os ingredientes se o preenchimento falhar.
+- A função `sameStackKind` compara item, dano, nome e encantamentos em cliques, arraste,
+  transferência rápida, baús e funis. Encantamento ausente e valor zero são equivalentes.
+- Os 25 testes de `tests/m34.test.ts` incluem mochila cheia no Nether, saves antigos e
+  fabricação em lote. Em `scripts/smoke.mjs`, o Chromium recuperou cinco diamantes pelo
+  IndexedDB. Na segunda recarga, com a aba oculta simulada e a escrita no banco interrompida,
+  a cópia de emergência devolveu os três diamantes nomeados da bancada e os dois guardados.

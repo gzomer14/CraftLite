@@ -12,6 +12,42 @@ e do README — elas não têm grid por arquivo porque o registro não existia a
 
 ---
 
+## 2026-12-13 21:11 UTC · M35 — Estabilidade do PWA e multiplayer
+
+**Pedido do usuário** — “Deu certo, mesclado pr do 34. Pode seguir com m35”.
+
+**Resultado.** Reproduzimos no M34 a perda do worker de terreno após um HTTP 503 e o erro de
+seleção do botão de convidado. O M35 preserva o cache válido, explica a ausência de endereço
+local e guarda a troca entre pilhas que diferem só pelo nome. O [PR #17](https://github.com/gzomer14/CraftLite/pull/17)
+inclui os quatro achados 15 a 18.
+
+| Ação | Arquivo | O que mudou |
+|---|---|---|
+| `~` | `public/sw.js`, `src/core/pwa.ts` | Instala o conjunto offline por versão e documenta a política de cache no registro. |
+| `~` | `src/net/signal.ts`, `src/net/link.ts` | Valida candidatos antes de emitir códigos e fecha a conexão nas falhas de preparação. |
+| `~` | `src/net/roomui.ts`, `src/net/probe.ts` | Oferece nova tentativa em ambos os papéis, preservando a oferta do anfitrião. |
+| `~` | `src/net/probetext.ts`, `src/data/strings/pt.ts`, `src/data/strings/en.ts` | Inclui orientação de Wi-Fi e permissão local nos dois idiomas. |
+| `~` | `src/net/savecadence.ts` | Considera o comprimento e o conteúdo de cada nome na assinatura. |
+| `~` | `tests/net.test.ts`, `tests/netroom.test.ts` | Verifica sinalização sem candidatos, conferência em 20 ticks e reconexão sem aviso de saída. |
+| `+` | `scripts/smoke-pwa.mjs` | Simula o erro de download e a recuperação, com quatro aberturas offline. |
+| `+` | `scripts/smoke-pairing.mjs` | Diferencia botão ausente, rede indisponível e demora na geração de código. |
+| `~` | `scripts/smoke-net.mjs`, `scripts/smoke-camera.mjs` | Corrige a entrada do convidado na prova e cobre coleta vazia no teste de rede. |
+| `~` | `scripts/smoke-room.mjs` | Preserva “Jogar junto” e verifica nomes durante a partida e no registro do anfitrião. |
+| `~` | `package.json` | Expõe `smoke:pwa` e `smoke:ice`. |
+| `+` | `.github/workflows/rede.yml` | Testa câmera, conexão, sala e ausência de candidatos no GitHub Actions. |
+| `~` | `README.md`, `docs/11-persistencia-e-saves.md`, `docs/14-roadmap.md` | Descreve a atualização por versão, registra o M35 e detalha o teste de campo no M22. |
+| `~` | `docs/15-status.md`, `docs/15-historico.md` | Registra as métricas, arquiva o detalhe do M34 e aponta o M36. |
+| `~` | `docs/16-auditoria.md` | Registra esta sessão. |
+
+**Verificação.** Passaram 2.587 testes em 137 arquivos, lint, build e orçamento de 350 KB.
+Com gzip, o jogo usa 315,6 KB em português e 329,1 KB em inglês. No Chromium local passaram
+PWA, coleta vazia, jogo, mods e encaixe de 27 telas em dois tamanhos. O Chromium local não
+forneceu candidatos. No [GitHub Actions](https://github.com/gzomer14/CraftLite/actions/runs/49163986636)
+passaram câmera simulada (3 passos), conexão direta (7) e sala (21), com dois navegadores no
+mesmo computador. A prova em dois aparelhos no mesmo Wi-Fi segue no M22.
+
+---
+
 ## 2026-12-13 20:33 UTC · M34 — Correções de inventário e fabricação
 
 **Pedido do usuário** — “Feito segue com o próximo”, após o merge do PR #15.

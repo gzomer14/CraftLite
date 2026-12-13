@@ -4,7 +4,7 @@
  *
  * Sobe **dois** Chrome headless com perfis separados — dois "aparelhos" na
  * mesma máquina —, abre a página nos dois, clica em *Abrir a sala* num e em
- * *Jogar junto* no outro, copia o código de um para o campo do outro e
+ * *Entrar numa sala* no outro, copia o código de um para o campo do outro e
  * volta com a resposta. Passa se os dois disserem *Conectados!* e o anfitrião
  * terminar as medições.
  *
@@ -22,6 +22,7 @@ import { createServer } from 'node:http';
 import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
+import { clickButton as clicar, waitCode } from './smoke-pairing.mjs';
 import { conectar } from './cdp.mjs';
 import { chromeBin, chromeFlags } from './chrome.mjs';
 
@@ -54,14 +55,6 @@ async function ate(cdp, expressao, limite = 30000) {
   throw new Error(`tempo esgotado esperando: ${expressao.slice(0, 80)}`);
 }
 
-/** Clica no botão cujo texto começa com `texto`. */
-const clicar = (texto) => `(() => {
-  const b = [...document.querySelectorAll('button')].find((x) => x.textContent.startsWith(${JSON.stringify(texto)}));
-  if (b === undefined) return false;
-  b.click();
-  return true;
-})()`;
-
 /** Cola o código no campo e aperta o botão ao lado. */
 const colar = (codigo, botao) => `(() => {
   const area = document.querySelector('textarea:not(.report)');
@@ -74,6 +67,59 @@ function passo(nome, ok, detalhe = '') {
   passos.push({ nome, ok });
   console.log(`${ok ? '✓' : '✗'} ${nome}${detalhe ? ' — ' + detalhe : ''}`);
   if (!ok) throw new Error(nome);
+}
+
+async function checkNoCandidates(anfitriao, convidado) {
+  // Oferta fixa, restrita ao loopback, só para chegar à coleta do convidado.
+  const fixture = 'AEAAI5DFON2BUYLCMNSGKZTHNBUWU23MNVXG64DROJZXI5LWO54HS6QBAIBQIBIGA4EASCQLBQGQ4DYQCEJBGFAVCYLRQGI2DMOB2HQ7EAAQA7YAAAA4GUEGF4';
+  for (const [cdp, action, role] of [
+    [anfitriao, clicar('Abrir a sala'), 'anfitrião'],
+    [convidado, colar(fixture, 'Continuar'), 'convidado'],
+  ]) {
+    // Retira os candidatos do SDP local até em máquinas com rede disponível.
+    await cdp.avaliar(`(() => {
+      const proto = RTCPeerConnection.prototype;
+      const get = Object.getOwnPropertyDescriptor(proto, 'localDescription').get;
+      Object.defineProperty(proto, 'localDescription', {get() {
+        return {sdp: get.call(this).sdp.replace(/^a=candidate:.*$/gm, '')};
+      }});
+    })()`);
+    for (const [attempt, click] of [action, clicar('Tentar de novo')].entries()) {
+      if (await cdp.avaliar(`${click}, !!document.querySelector('[data-no-candidates]')`)) {
+        throw new Error('A nova tentativa não reiniciou a coleta');
+      }
+      await ate(cdp, "document.querySelector('[data-no-candidates]')?.textContent.includes('Wi-Fi')", 10000);
+      passo(role + ' recebe orientação sem QR nem código na tentativa ' + (attempt + 1), await cdp.avaliar("!document.querySelector('canvas, .code')"));
+    }
+  }
+}
+
+async function checkConnection(anfitriao, convidado) {
+  await anfitriao.avaliar(clicar('Abrir a sala'));
+  const oferta = await waitCode(anfitriao);
+  passo('o anfitrião mostra o código da sala', oferta.length > 40, `${oferta.replace(/-/g, '').length} caracteres`);
+
+  await convidado.avaliar(colar(oferta, 'Continuar'));
+  const resposta = await waitCode(convidado);
+  passo('o convidado lê o código e mostra a resposta', resposta.length > 40, `${resposta.replace(/-/g, '').length} caracteres`);
+
+  await anfitriao.avaliar(colar(resposta, 'Conectar'));
+  await ate(anfitriao, "document.querySelector('h1.ok') !== null", 30000);
+  await ate(convidado, "document.querySelector('h1.ok') !== null", 30000);
+  passo('os dois dizem "Conectados!"', true);
+
+  const lerRelatorio = (cdp) => cdp.avaliar("document.querySelector('textarea.report')?.value ?? '{}'").then(JSON.parse);
+  await ate(anfitriao, "JSON.parse(document.querySelector('textarea.report').value).results !== undefined", 60000);
+  await ate(convidado, "JSON.parse(document.querySelector('textarea.report').value).results !== undefined", 10000);
+  const doAnfitriao = await lerRelatorio(anfitriao);
+  const doConvidado = await lerRelatorio(convidado);
+  const r = doAnfitriao.results;
+  passo('o anfitrião mede ida e volta, perda e velocidade', r.rtt !== null && r.fast !== null && r.mbPerSecond !== null,
+    `ida e volta ${r.rtt?.median.toFixed(2)} ms, perda ${r.fast.sent - r.fast.received}/${r.fast.sent}, ${r.mbPerSecond?.toFixed(1)} MB/s`);
+  passo('o convidado recebe os mesmos números', JSON.stringify(doConvidado.results) === JSON.stringify(r));
+  passo('o caminho é direto, entre candidatos host', doAnfitriao.pair?.local.type === 'host' && doAnfitriao.pair?.remote.type === 'host',
+    `${doAnfitriao.pair?.local.kind} ↔ ${doAnfitriao.pair?.remote.kind}`);
+  console.log(`\nsmoke da rede: ${passos.length} passos, todos verdes`);
 }
 
 if (!existsSync(join(DIST, 'rede.html'))) {
@@ -99,37 +145,17 @@ try {
   convidado = await conectar(9342);
   for (const cdp of [anfitriao, convidado]) {
     await cdp.enviar('Runtime.enable');
-    await ate(cdp, "document.querySelectorAll('button').length >= 2");
+    await ate(cdp, "document.querySelector('#app h1') !== null");
   }
   passo('a página abre nos dois navegadores', true, mdns ? 'mDNS ligado' : 'IP à vista (sem mDNS)');
 
-  await anfitriao.avaliar(clicar('Abrir a sala'));
-  const oferta = await ate(anfitriao, "document.querySelector('.code')?.textContent ?? false");
-  passo('o anfitrião mostra o código da sala', oferta.length > 40, `${oferta.replace(/-/g, '').length} caracteres`);
-
-  await convidado.avaliar(clicar('Jogar junto'));
+  await convidado.avaliar(clicar('Entrar numa sala'));
   await ate(convidado, "document.querySelector('textarea') !== null");
-  await convidado.avaliar(colar(oferta, 'Continuar'));
-  const resposta = await ate(convidado, "document.querySelector('.code')?.textContent ?? false");
-  passo('o convidado lê o código e mostra a resposta', resposta.length > 40, `${resposta.replace(/-/g, '').length} caracteres`);
-
-  await anfitriao.avaliar(colar(resposta, 'Conectar'));
-  await ate(anfitriao, "document.querySelector('h1.ok') !== null", 30000);
-  await ate(convidado, "document.querySelector('h1.ok') !== null", 30000);
-  passo('os dois dizem "Conectados!"', true);
-
-  const lerRelatorio = (cdp) => cdp.avaliar("document.querySelector('textarea.report')?.value ?? '{}'").then(JSON.parse);
-  await ate(anfitriao, "JSON.parse(document.querySelector('textarea.report').value).results !== undefined", 60000);
-  await ate(convidado, "JSON.parse(document.querySelector('textarea.report').value).results !== undefined", 10000);
-  const doAnfitriao = await lerRelatorio(anfitriao);
-  const doConvidado = await lerRelatorio(convidado);
-  const r = doAnfitriao.results;
-  passo('o anfitrião mede ida e volta, perda e velocidade', r.rtt !== null && r.fast !== null && r.mbPerSecond !== null,
-    `ida e volta ${r.rtt?.median.toFixed(2)} ms, perda ${r.fast.sent - r.fast.received}/${r.fast.sent}, ${r.mbPerSecond?.toFixed(1)} MB/s`);
-  passo('o convidado recebe os mesmos números', JSON.stringify(doConvidado.results) === JSON.stringify(r));
-  passo('o caminho é direto, entre candidatos host', doAnfitriao.pair?.local.type === 'host' && doAnfitriao.pair?.remote.type === 'host',
-    `${doAnfitriao.pair?.local.kind} ↔ ${doAnfitriao.pair?.remote.kind}`);
-  console.log(`\nsmoke da rede: ${passos.length} passos, todos verdes`);
+  if (process.argv.includes('--sem-endereco')) {
+    await checkNoCandidates(anfitriao, convidado);
+  } else {
+    await checkConnection(anfitriao, convidado);
+  }
 } catch (e) {
   console.error('\nsmoke da rede FALHOU:', e.message);
   for (const [nome, cdp] of [['anfitrião', anfitriao], ['convidado', convidado]]) {

@@ -49,6 +49,9 @@ const MAX_CANDIDATES = 4;
 const SETUPS: readonly DtlsSetup[] = ['actpass', 'active', 'passive'];
 const KINDS: readonly CandidateKind[] = ['ipv4', 'ipv6', 'mdns'];
 
+/** O navegador terminou a coleta sem nenhum endereço que caiba no convite. */
+export class NoLocalCandidatesError extends Error {}
+
 /** Lê o que importa do SDP local, já com os candidatos reunidos. */
 export function signalFromSdp(sdp: string, role: Signal['role']): Signal {
   const line = (prefix: string): string | undefined => {
@@ -69,7 +72,9 @@ export function signalFromSdp(sdp: string, role: Signal['role']): Signal {
   const fingerprint = Uint8Array.from(hex.split(':').map((h) => parseInt(h, 16)));
   if (fingerprint.length !== 32) throw new Error('impressão digital SHA-256 com tamanho errado');
   if (!SETUPS.includes(setup)) throw new Error(`papel DTLS desconhecido: ${setup}`);
-  return { role, ufrag, pwd, fingerprint, setup, candidates: candidatesOf(sdp) };
+  const candidates = candidatesOf(sdp);
+  if (candidates.length === 0) throw new NoLocalCandidatesError();
+  return { role, ufrag, pwd, fingerprint, setup, candidates };
 }
 
 /** Os candidatos UDP `host` do SDP, sem repetição, até `MAX_CANDIDATES`. */
@@ -84,7 +89,7 @@ export function candidatesOf(sdp: string): Candidate[] {
     const address = parts[4];
     const port = Number(parts[5]);
     const kind = kindOf(address);
-    if (kind === null || !(port > 0 && port < 65536)) continue;
+    if (kind === null || !Number.isInteger(port) || !(port > 0 && port < 65536)) continue;
     if (out.some((c) => c.address === address && c.port === port)) continue;
     out.push({ kind, address: kind === 'mdns' ? address.toLowerCase() : address, port });
     if (out.length === MAX_CANDIDATES) break;
@@ -94,8 +99,12 @@ export function candidatesOf(sdp: string): Candidate[] {
 
 function kindOf(address: string): CandidateKind | null {
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.local$/i.test(address)) return 'mdns';
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(address)) return 'ipv4';
-  if (address.includes(':') && ipv6Bytes(address) !== null) return 'ipv6';
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(address)) {
+    const parts = address.split('.').map(Number);
+    return parts[0] > 0 && parts[0] < 224 && parts.every((n) => n <= 255) ? 'ipv4' : null;
+  }
+  const bytes = address.includes(':') ? ipv6Bytes(address) : null;
+  if (bytes !== null && bytes[0] !== 255 && bytes.some((b) => b !== 0)) return 'ipv6';
   return null;
 }
 
@@ -140,6 +149,7 @@ export function decodeSignal(bytes: Uint8Array): Signal | null {
   const fingerprint = bytes.slice(at, at + 32);
   at += 32;
   const count = bytes[at++];
+  if (count === 0 || count > MAX_CANDIDATES) return null;
   const candidates: Candidate[] = [];
   for (let i = 0; i < count; i++) {
     if (!need(1)) return null;
@@ -153,6 +163,7 @@ export function decodeSignal(bytes: Uint8Array): Signal | null {
     at += 2;
     const address = kind === 'ipv4' ? Array.from(raw).join('.')
       : kind === 'ipv6' ? ipv6Text(raw) : uuidText(raw);
+    if (port === 0 || kindOf(address) !== kind) return null;
     candidates.push({ kind, address, port });
   }
   if (at !== bytes.length) return null;

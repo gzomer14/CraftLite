@@ -67,9 +67,14 @@ grade de criação, na bigorna e na mesa de encantamento voltam à mochila. O ex
 aos pés do jogador. Shift só fabrica o que couber por inteiro e pilhas com nomes diferentes
 permanecem separadas.
 
-O [plano de estabilização](docs/14-roadmap.md#estabilização-antes-do-m27) segue com o PWA e
-o multiplayer (M35) e a manutenção técnica (M36). O M22 continua em paralelo com os testes
-em aparelhos reais. O próximo marco de conteúdo continua sendo Bichos (M27).
+**PWA e multiplayer (M35, 13/12/2026).** Se uma atualização falhar, o jogo conserva a versão
+offline anterior. Sem endereço local disponível, a sala orienta a conferir o Wi-Fi e permite
+tentar de novo. Trocar duas pilhas que só diferem pelo nome também dispara o salvamento do
+convidado na próxima conferência de um segundo.
+
+O [plano de estabilização](docs/14-roadmap.md#estabilização-antes-do-m27) segue com a manutenção
+técnica (M36). O M22 continua em paralelo com os testes em aparelhos reais. O próximo marco de
+conteúdo continua sendo Bichos (M27).
 
 **Roteiro de outubro (2026-10-19).** Uma avaliação geral, ao retomar o projeto, montou o roteiro
 M22–M31 no doc 14: validar em aparelho e declarar o MVP (M22), corrigir os defeitos que ela achou
@@ -227,10 +232,12 @@ sem queda de quadro; heap estável em 20 MB.
 ```bash
 npm install
 npm run dev        # servidor de desenvolvimento
-npm test           # 2582 testes (vitest)
+npm test           # 2587 testes (vitest)
 npm run build      # build de produção com typecheck
 npm run size       # relatório de tamanho; falha se estourar o orçamento
 npm run smoke      # abre o jogo num Chrome headless e joga o roteiro do doc 14 (precisa do build)
+npm run smoke:pwa  # abre um mundo offline em PT e EN após uma atualização com erro e outra completa
+npm run smoke:ice  # verifica aviso e nova tentativa sem endereço WebRTC local
 npm run smoke:mods # liga e desliga o mod de exemplo e confere que o jogo sem mod baixa um arquivo só
 npm run smoke:net  # dois Chrome se ligam pela página de prova de rede (rede.html)
 npm run smoke:room # dois Chrome jogam juntos: sala, blocos, nome, chat, baú, mobs, Nether, convidado salvo no anfitrião
@@ -316,7 +323,7 @@ src/
     containers/             inventário, bancada, fornalha, baú, mesa de encantamento,
                             livro de receitas, criativo
 public/                     manifest, service worker, ícones do PWA
-tests/                      2582 testes, incluindo orçamento de performance e de luz
+tests/                      2587 testes, incluindo orçamento de performance e de luz
 scripts/size-report.mjs     orçamento de bundle (falha o build se estourar)
 docs/
   00-visao-geral.md         escopo, tiers de hardware, princípios

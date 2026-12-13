@@ -12,7 +12,7 @@ Ordem de execução pensada para que **exista algo jogável cedo** e para que o 
 
 ---
 
-**Próximo marco de código** — M35. Consulte a [ordem de estabilização](#estabilização-antes-do-m27)
+**Próximo marco de código** — M36. Consulte a [ordem de estabilização](#estabilização-antes-do-m27)
 e os critérios de aceite dos quatro marcos aprovados em dezembro.
 
 ## M0 — Esqueleto e renderizador (a fundação)
@@ -826,6 +826,10 @@ novo entra como linha de tabela e com o custo medido em bytes, camadas e memóri
       Nenhuma das duas está provada.
 - [ ] **Aceite do M20:** 30 min de sala; o J7 anfitrião com um convidado longe (as âncoras) acima
       de 30 FPS; um aparelho nos dados móveis **não** fecha a ligação.
+- [ ] **M35 em dois aparelhos no mesmo Wi-Fi.** Entrar por QR usando a câmera, trocar duas
+      pilhas com nomes diferentes e esperar a conferência de um segundo. Desconectar sem sair
+      pelo menu, reconectar por código manual e conferir nomes e posições. Repetir invertendo
+      os métodos. Registrar aparelhos, navegadores e resultado.
 - [ ] **O roteiro de campo de M16–M21**, numa sessão só (End, dragão, idioma, seed, mods, PWA
       offline) — doc 15 §6, item 1.
 - [ ] **Navegadores que nunca rodaram:** Firefox no computador e no Android; **Safari no iPhone**
@@ -1197,30 +1201,34 @@ A validação em aparelho físico segue no M22.
 
 ---
 
-## M35 — Estabilidade do PWA e multiplayer ⬜
+## M35 — Estabilidade do PWA e multiplayer ✅
+
+**Implementado em 13/12/2026.** O Chromium local abriu o mundo nas quatro combinações de versão
+e idioma. O [fluxo de rede](https://github.com/gzomer14/CraftLite/actions/runs/49163986636)
+testou dois navegadores no mesmo computador. O teste com dois aparelhos continua aberto no M22.
 
 **Objetivo.** Conservar o jogo offline durante atualizações e explicar quando a sala local não
 consegue estabelecer uma conexão. A validação em Wi-Fi real faz parte do M22.
 
-- [ ] **Atualização do PWA (16).** Validar os arquivos essenciais antes de ativar a versão nova
+- [x] **Atualização do PWA (16).** Validar os arquivos essenciais antes de ativar a versão nova
       e apagar a anterior. Preservar o HTML, o módulo principal, o worker de terreno, o pacote de
       idioma e as telas disponíveis offline.
-- [ ] **Sala local (17).** Se o WebRTC terminar a coleta sem um endereço local utilizável, mostrar
+- [x] **Sala local (17).** Se o WebRTC terminar a coleta sem um endereço local utilizável, mostrar
       a causa e oferecer nova tentativa antes de exibir o QR ou o código. Manter a ligação local.
-- [ ] **Convidado (15).** Detectar a troca de pilhas que diferem apenas pelo nome na próxima
+- [x] **Convidado (15).** Detectar a troca de pilhas que diferem apenas pelo nome na próxima
       conferência de inventário e preservar os nomes ao reconectar.
-- [ ] **Testes de rede (18).** Corrigir a seleção do botão de convidado de `rede.html` em
+- [x] **Testes de rede (18).** Corrigir a seleção do botão de convidado de `rede.html` em
       `smoke:camera` e `smoke:net`. Distinguir botão ausente de conexão indisponível e preservar
       o caminho “Jogar junto” da tela de título em `smoke:room`.
 
 **Critérios de aceite**
 
-- [ ] Simular HTTP 503 no download do worker durante uma atualização. Desligar a rede e abrir
+- [x] Simular HTTP 503 no download do worker durante uma atualização. Desligar a rede e abrir
       um mundo em português e em inglês. Depois, concluir uma atualização com rede e repetir.
-- [ ] Com zero candidatos, orientar o jogador sem deixá-lo esperando pelo pareamento. Com rede
+- [x] Com zero candidatos, orientar o jogador sem deixá-lo esperando pelo pareamento. Com rede
       disponível, passar em `smoke:camera`, `smoke:net` e `smoke:room`. Verificar a troca de
       nomes no próximo intervalo de um segundo e a restauração após desconexão.
-- [ ] Registrar no M22 a prova com dois aparelhos no mesmo Wi-Fi, por câmera e por código
+- [x] Registrar no M22 a prova com dois aparelhos no mesmo Wi-Fi, por câmera e por código
       manual, incluindo reconexão. A execução em navegador local cobre apenas parte desse teste.
 
 ---

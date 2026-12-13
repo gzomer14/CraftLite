@@ -9,9 +9,9 @@
 > Os documentos 00 a 14 são **normativos**: descrevem o que o jogo deve ser. Este é **descritivo**:
 > reflete o código de hoje e é atualizado ao fim de cada entrega.
 
-**Última atualização:** 2026-12-13 20:33 UTC — **M34 implementado**. A recuperação dos itens em
-trânsito e as correções de fabricação e empilhamento passaram nos testes automatizados. A próxima
-etapa é o M35, de estabilidade do PWA e multiplayer. A validação em aparelhos segue no M22.
+**Última atualização:** 2026-12-13 21:11 UTC — **M35 implementado**. O PWA preserva a versão
+offline quando o download falha. A sala orienta quem está sem endereço local e o anfitrião
+recebe as trocas de pilhas nomeadas. Seguem o M36 no código e o M22 em aparelhos físicos.
 Veja os [critérios de aceite no roadmap](14-roadmap.md#estabilização-antes-do-m27).
 
 ---
@@ -51,7 +51,7 @@ Veja os [critérios de aceite no roadmap](14-roadmap.md#estabilização-antes-do
 | **M17** Alcance | menu Idioma (doc 08 §3.11) com `en`, primeira hora guiada, seed compartilhável | ✅ concluído em 2026-09-25 | **não visto em aparelho** (visto no Chrome headless, em pt e en, desktop e celular emulado) |
 | **M18** Casa em ordem, 2ª volta | cinco módulos abaixo do teto, memória de áudio com folga, varredura de idioma pelo destino | ✅ concluído em 2026-09-25 | — |
 | **M19** Pontas soltas | enderman no End, dragão que quebra, sopra e morre devagar, ilhas de fora e portal de passagem, tint no WebGL1 | ✅ concluído em 2026-09-25 | **não visto em aparelho** (End visto no Chrome headless) |
-| **M20** Jogar junto na mesma rede | multijogador por WebRTC só na rede local, sinalização por QR, sem servidor; o mundo e os dados do convidado só no aparelho do anfitrião | 🚧 **no jogo**, ligação e save do convidado vistos em aparelho (2026-09-27); nome, chat, combate, contêineres, cama, placa, dimensões, mundo em volta do convidado — `npm run smoke:room` (20 passos) | aceite do doc 14 é do usuário (M22); duas voltas de código no M30 |
+| **M20** Jogar junto na mesma rede | multijogador por WebRTC só na rede local, sinalização por QR, sem servidor; o mundo e os dados do convidado só no aparelho do anfitrião | 🚧 **no jogo**, ligação e save do convidado vistos em aparelho (2026-09-27); nome, chat, combate, contêineres, cama, placa, dimensões, mundo em volta do convidado — `npm run smoke:room` (21 passos) | aceite do doc 14 é do usuário (M22); duas voltas de código no M30 |
 | **M21** Mods | mods escritos no repositório, cada um um pedaço de bundle próprio, ligados e desligados na tela Mods; **desligados, a página baixa um arquivo só, o de antes** (teste e build cobram); mod de exemplo | ✅ concluído em 2026-09-27 | **não visto em aparelho** (visto no Chrome headless); na sala do M20, mods diferentes não entram |
 | **M22** Aparelho e MVP | domínio, PWA do J7, aceite do M20, roteiro de campo M16–M21, Firefox e Safari, declarar o MVP | ⬜ proposto em 2026-10-19 | do usuário |
 | **M23** Correções verificadas | coluna perdida na gravação, cota cheia (doc 11 §4), coluna corrompida em quarentena, fogo nos mobs e chama visível, dica fora da vida, mochila no T0 deitado, save do convidado, escada em quina de três — e a regra de canto de escada, que estava trocada | ✅ concluído em 2026-10-19 | **não visto em aparelho** (visto no Chromium, desktop e 640×360) |
@@ -66,8 +66,8 @@ Veja os [critérios de aceite no roadmap](14-roadmap.md#estabilização-antes-do
 | **M32** Interface nova | um tema só, nenhuma tela rola num celular deitado, ✕ e toque fora no lugar do "Fechar", JOGAR que continua, pausa em ladrilhos, opções em abas — pedido do usuário | ✅ concluído em 2026-10-20 | **não visto em aparelho** (visto no Chromium, em 640×360, 844×390 e 1280×720) |
 | **M33** Integridade dos mundos e salvamentos | restauração, dimensões, gravações concorrentes, mapa e arquivos | ✅ implementado em 2026-12-13 | falta validar em aparelho |
 | **M34** Correções de inventário e fabricação | cursor, grades temporárias, Shift e pilhas com nome | ✅ implementado em 2026-12-13 | falta validar em aparelho |
-| **M35** Estabilidade do PWA e multiplayer | atualização offline, pareamento, save do convidado e testes de rede | ⬜ planejado | **próximo de código** (§6), com validação em aparelho no M22 |
-| **M36** Otimização e manutenção técnica | custo do autosave, limpeza, workers, abertura de mundo e CI | ⬜ planejado | após o M35, antes do M27 |
+| **M35** Estabilidade do PWA e multiplayer | atualização offline, pareamento, save do convidado e testes de rede | ✅ implementado em 2026-12-13 | falta validar em dois aparelhos no M22 |
+| **M36** Otimização e manutenção técnica | custo do autosave, limpeza, workers, abertura de mundo e CI | ⬜ planejado | **próximo de código** (§6), antes do M27 |
 
 Legenda: ✅ pronto · 🚧 em andamento · ⬜ não iniciado
 
@@ -78,26 +78,29 @@ O multijogador saiu do escopo do M7 por decisão do usuário (2026-09-13) e volt
 
 ## 2. Métricas atuais
 
-Em 13/12/2026, os quatro portões confirmaram 2.582 testes em 137 arquivos, lint e build verdes,
-315,2 KB em português e 328,6 KB em inglês com gzip. Até o M36, use
-`SIZE_BUDGET_KB=350 npm run size` para reproduzir o limite do CI. A revisão do mesmo dia confirmou
-os testes do jogo, mods e encaixe e mediu 386 ms na pior ação de inventário. Os resultados de
-rede, sala e câmera abaixo são históricos, anteriores à revisão. Veja as pendências do M35 no §5.
+Em 13/12/2026, os quatro portões confirmaram 2.587 testes em 137 arquivos, lint e build verdes,
+315,6 KB em português e 329,1 KB em inglês com gzip. Até o M36, use
+`SIZE_BUDGET_KB=350 npm run size` para reproduzir o limite do CI.
+O Chromium local confirmou jogo, mods, encaixe, atualização offline e aviso de rede. Sem candidatos
+locais neste ambiente, a conexão entre dois navegadores foi verificada no [GitHub Actions](https://github.com/gzomer14/CraftLite/actions/runs/49163986636).
+A revisão do mesmo dia mediu 386 ms na pior ação de inventário.
 As demais medições são do fechamento do M32 ou da data indicada em cada linha.
 
 | | Valor | Orçamento | Fonte |
 |---|---|---|---|
-| Bundle (gzip, o jogo sem mod) | **315,2 KB em português** (folga 34,8) e **328,6 em inglês** (inclui 13,4 do pacote `l/`). Antes do M34 eram 315,2 e 328,5 KB. Antes do M33 eram 313,8 e 327,1 KB. O M32 somou 8,1 (o CSS das telas e os ícones). Eram 305,7 e 318,7 ao fechar o M26 (+6,1), 299,6 e 312,5 ao fechar o M25, e 311,2 nos dois antes dele (311,0 antes do M24; 308,3 antes do M23; a série completa está no [histórico](15-historico.md)). O orçamento cobra o inglês, o caminho mais pesado | < 350 KB | `npm run size` |
+| Bundle (gzip, o jogo sem mod) | **315,6 KB em português** (folga 34,4) e **329,1 em inglês** (inclui 13,4 do pacote `l/`). Antes do M35 eram 315,2 e 328,6 KB. Antes do M34 eram 315,2 e 328,5 KB. Antes do M33 eram 313,8 e 327,1 KB. O M32 somou 8,1 (o CSS das telas e os ícones). Eram 305,7 e 318,7 ao fechar o M26 (+6,1), 299,6 e 312,5 ao fechar o M25, e 311,2 nos dois antes dele (311,0 antes do M24; 308,3 antes do M23; a série completa está no [histórico](15-historico.md)). O orçamento cobra o inglês, o caminho mais pesado | < 350 KB | `npm run size` |
 | Pedaço "depois" (`u/`) | **4,8 KB**: exportar e importar mundo, créditos, editor de placa, cota cheia; baixado na primeira vez que se usa uma delas, e no precache (abre offline) | fora do orçamento de abertura | `npm run size` |
-| Testes | **2582**, 137 arquivos (2557 antes do M34, 2539 antes do M33, 2524 antes do M32, 2436 antes do M26; 2424 antes do M25; 2423 antes do M24; 2404 antes do M23) | manter verde | `npm test` |
+| Testes | **2587**, 137 arquivos (2582 antes do M35, 2557 antes do M34, 2539 antes do M33, 2524 antes do M32, 2436 antes do M26; 2424 antes do M25; 2423 antes do M24; 2404 antes do M23) | manter verde | `npm test` |
 | Smoke test de navegador | **15 passos verdes** com cota cheia, importação interrompida, falha na leitura dos baús, persistência de blocos, Shift, pilhas nomeadas e duas recargas com itens em trânsito | verde | `npm run smoke` |
-| Smoke test da rede (M20.0) | **7 passos verdes**: dois Chrome, anfitrião e convidado pela página `rede.html`, trocando os códigos como uma pessoa; ligados em candidato `host` dos dois lados; ida e volta ~0,3 ms, perda 0/300, 6–18 MB/s. Com e sem mDNS (`SMOKE_NET_MDNS=1`). **Na mesma máquina — não prova a rede Wi-Fi** | verde | `npm run smoke:net` |
+| Atualização offline (M35) | Após o 503 e após a instalação completa, carregou o terreno e salvou em PT e EN | verde | `npm run smoke:pwa` |
+| Sem endereço local (M35) | Anfitrião e convidado recebem aviso e podem tentar de novo sem exibir QR ou código | verde | `npm run smoke:ice` |
+| Smoke test da rede (M20.0) | **7 passos verdes** no CI, conexão direta IPv4 entre dois Chrome, ida e volta de 0,30 ms, perda 0/300 e 39,7 MB/s | verde | `npm run smoke:net` |
 | Toque nas telas de inventário, CPU 6× mais lenta | **91–268 ms** por ação (abrir o livro de receitas, tocar numa receita, tocar num slot; varia entre rodadas; 233 no pior ao fechar o M25, 142 ao fechar o M26, 335 ao fechar o M32); eram **~3 000 ms** com a folha de sprites como `data:` URL — no J7, 5–10 s | ≤ 600 ms | `npm run bench:ui` |
 | Mochila num T0 deitado (640×360) | **cabe sem rolar**, o ✕ à vista (M23; antes o painel ia a 410 px e o botão ficava em 354) | sem rolagem | `npm run bench:ui` |
 | Telas num celular deitado (M32) | **27 telas × 2 tamanhos (640×360 e 844×390), nenhuma rola nem corta caixa**: título, as seis abas de opções, mods, texturas, mundos, criar, falhas de lista e abertura, mochila, receitas, bancada, fornalha, baú, encantamento, bigorna, preparo, pausa, conquistas, estatísticas, criativo, morte. Só quatro listas rolam por dentro | nenhuma rola | `npm run ui:fit` |
-| Smoke test da sala (M20) | **20 passos verdes**: dois Chrome; o convidado entra pelo título trocando os códigos; blocos nos dois sentidos; bonecos, nome e chat; **trocar o modo de jogo pela pausa não fecha a sala** (M23); baú do anfitrião; luz do poço; bloco além do anel do anfitrião; a sala segue o anfitrião ao Nether e de volta; o convidado sai salvo no anfitrião; **0 mundo e 0 chunk no banco do convidado** | verde | `npm run smoke:room` |
-| Bloco do anfitrião no convidado | **0–15 ms** por viagem, mediana 1–4 ms (5 viagens por rodada; eram até 214 ms antes de o lote sair na microtarefa, sem esperar o tick) | < 150 ms (aceite do M20) | `npm run smoke:room` |
-| Smoke test da câmera (M20) | **3 passos verdes**: a webcam falsa do Chrome filma o QR do anfitrião inclinado, borrado e com ruído; o leitor próprio lê em **205–410 ms** | verde | `npm run smoke:camera` |
+| Smoke test da sala (M20) | **21 passos verdes** no CI, incluindo blocos, avatares, chat, troca de modo, baú, luz, dimensões, troca de pilhas nomeadas e persistência só no anfitrião | verde | `npm run smoke:room` |
+| Bloco do anfitrião no convidado | **10 ms** de mediana entre cinco viagens no CI, de 2 a 16 ms | < 150 ms (aceite do M20) | `npm run smoke:room` |
+| Smoke test da câmera (M20) | **3 passos verdes** no CI, leitura do QR inclinado e borrado por webcam simulada em 487 ms | verde | `npm run smoke:camera` |
 | Leitor de QR próprio | lê a partir de **~4,1 px por módulo** e com trapézio de até **30%** (borda de cima com 70% da de baixo); falha com 45% e a 3,3 px/módulo; **~10 ms** por quadro de 640×480 no Node (cinco leituras e a foto sintética em 59 ms) | < 120 ms/quadro | `tests/qrread.test.ts` |
 | Pedaços da rede (`n/` e `rede.html`) | **32,3 KB**; abrir ou entrar numa sala baixa ~27 KB. Fora do jogo sem sala, dentro do precache (a sala abre sem internet) | sem orçamento (o jogo sem sala é que tem) | `npm run size` |
 | Código de pareamento | **119 caracteres** com IP à vista, **138** com mDNS (72 e 84 bytes + CRC); QR versão 7–8, lido pelo OpenCV na captura da página | QR ≤ versão 8 | `tests/net.test.ts` |
@@ -191,23 +194,20 @@ relatos de campo estão no [histórico](15-historico.md)** — `grep` pelo marco
 | M32 | menus, pausa e opções adaptados à tela deitada | `ui/screens/`, `scripts/ui-fit.mjs` |
 | M33 | protege a restauração, as trocas de dimensão, a fila de escritas e a importação | `main.ts`, `game/savegame.ts`, `save/`, `world/pipeline.ts` |
 | M34 | restaura itens em trânsito, verifica o espaço por receita e conserva nomes, dano e encantamentos | `game/playersave.ts`, `game/inventory.ts`, `game/workbench.ts` |
-| M35 ⬜ | validar atualizações offline e diagnosticar a sala local | `public/sw.js`, `net/link.ts`, `net/savecadence.ts`, `scripts/smoke-*.mjs` |
+| M35 | atualização offline por versão, nova tentativa de pareamento e save de pilhas nomeadas | `public/sw.js`, `net/link.ts`, `net/savecadence.ts`, `scripts/smoke-*.mjs` |
 | M36 ⬜ | medir autosave, tratar falhas dos workers e alinhar o orçamento local | `save/db.ts`, `main.ts`, `world/pipeline.ts`, `scripts/size-report.mjs` |
 
-### M34 — Inventário e fabricação ✅ — 2026-12-13
+### M35 — Estabilidade do PWA e multiplayer ✅ — 2026-12-13
 
-- O campo opcional `PlayerSave.inTransit` guarda cópias do cursor e das entradas da bancada
-  3×3, da bigorna e da mesa de encantamento. A grade 2×2 continua nos slots antigos. Ao abrir
-  o mundo, o jogador recebe os itens na mochila. Só a sobra cai aos pés dele, depois de
-  restaurar os itens daquela dimensão. As prévias de fabricação e da bigorna ficam de fora.
-- Shift verifica o espaço antes de cada receita e para na última que cabe inteira. O livro
-  de receitas devolve uma única vez os ingredientes se o preenchimento falhar.
-- A função `sameStackKind` compara item, dano, nome e encantamentos em cliques, arraste,
-  transferência rápida, baús e funis. Encantamento ausente e valor zero são equivalentes.
-- Os 25 testes de `tests/m34.test.ts` incluem mochila cheia no Nether, saves antigos e
-  fabricação em lote. Em `scripts/smoke.mjs`, o Chromium recuperou cinco diamantes pelo
-  IndexedDB. Na segunda recarga, com a aba oculta simulada e a escrita no banco interrompida,
-  a cópia de emergência devolveu os três diamantes nomeados da bancada e os dois guardados.
+- O service worker instala os arquivos essenciais em lote. Uma falha impede a ativação e
+  mantém o conjunto anterior. O HTML com parâmetros também usa o cache da versão ativa.
+- Jogo e `rede.html` fecham a tentativa sem candidato UDP local, orientam sobre Wi-Fi e
+  permissão de rede e oferecem nova tentativa em PT e EN. O convidado pode reutilizar a oferta.
+- A assinatura percorre os nomes sem alocar no tick. Em `tests/netroom.test.ts`, o anfitrião
+  recebeu a troca no 20º tick e devolveu os nomes após desconexão simulada sem `BYE`.
+  No CI, o registro salvo no anfitrião preservou a ordem Vila, Casa.
+- O fluxo **Rede local** verifica a câmera simulada, a conexão por código, a partida e a
+  ausência de candidatos em PRs que alteram a rede ou seus testes. O Wi-Fi real segue no M22.
 
 ### Como escrever um mod (a receita)
 
@@ -242,6 +242,8 @@ Bugs de marcos fechados corrigidos depois, desde 2026-09-27. **Os de antes (≈1
 
 | Data | Onde | O que era |
 |---|---|---|
+| 2026-12-13 | `public/sw.js` | Um 503 no worker descartava o cache funcional. O novo cache só entra em uso após a instalação completa. O HTML permanece com os módulos da mesma versão. |
+| 2026-12-13 | `net/signal.ts`, `net/savecadence.ts`, `scripts/smoke-*.mjs` | A sala gerava códigos sem endereço, ignorava trocas só de nome e os testes procuravam um botão antigo. Agora há nova tentativa, conferência de nomes e seletores separados para a página de prova e o título. |
 | 2026-12-13 | `game/workbench.ts`, `game/inventory.ts` | O livro devolvia duas vezes um ingrediente se o seguinte faltasse. Agora só esvazia a grade e preserva os metadados. Os atalhos de soltar e trocar pela barra também ignoram a prévia de fabricação. |
 | 2026-12-13 | `ui/screens/worlds.ts` | **Menu de mundos do M32.** O clique fechava o menu e perdia a seleção antes de exportar, copiar a seed ou pedir confirmação de exclusão. O botão agora passa o mundo selecionado diretamente à ação. O teste de navegador cobre as três ações e cancela a exclusão. |
 | 2026-10-20 | `main.ts`, `ui/gameflow.ts` | **"Sair do Mundo" da tela de morte não saía** (desde o M4): o botão chamava o mesmo `respawn` do "Reaparecer". Agora renasce (o save não guarda jogador morto) e grava e sai pelo mesmo caminho do *Salvar e Sair* da pausa (`GameFlow.saveAndQuit`). Achado no M32. Regressão em `tests/m32ui.test.ts`. |
@@ -266,11 +268,10 @@ Bugs de marcos fechados corrigidos depois, desde 2026-09-27. **Os de antes (≈1
 ### Estabilização · revisão de 13/12/2026
 
 Dos [19 achados da revisão](14-roadmap.md#estabilização-antes-do-m27), dez foram tratados
-no M33 e quatro no M34. Os cinco restantes estão distribuídos pelos dois marcos abaixo.
+no M33, quatro no M34 e quatro no M35. O achado 19, sobre o orçamento de tamanho, segue no M36.
 
 | Marco | Pendência e evidência |
 |---|---|
-| M35 | Com HTTP 503 no worker, a atualização descartou o cache funcional. Dois testes de rede procuram o botão antigo. A câmera simulada passou com o seletor ajustado. A conexão ficou inconclusiva neste ambiente, com códigos sem candidatos locais. A assinatura do inventário do convidado ignora nomes. |
 | M36 | O autosave mede o mundo inteiro, a exclusão deixa cópias de emergência e o limite local de tamanho ainda é 60 KB. Medir o custo, tratar falhas dos workers e separar a abertura de mundo. |
 
 As pendências anteriores seguem abaixo, com as verificações de outubro e os registros de campo.
@@ -284,7 +285,7 @@ As pendências anteriores seguem abaixo, com as verificações de outubro e os r
 | O convidado não liga sozinho os mods do anfitrião: recusa com a lista | `net/guest.ts` (`HELLO` com `activeModIds`) | M30 |
 | O teto de mobs por categoria é um só para a sala | `entity/spawn.ts` | M30 |
 | O convidado não vê mob pegando fogo (`fireTicks` não viaja) | `net/mobsync.ts` | M30 |
-| O convidado que cai sem `BYE` perde até 10 s de **posição** (a conferência do inventário a cada segundo ignora mudanças só de nome, previstas no M35) | `net/savecadence.ts` | — |
+| O convidado que cai sem `BYE` perde até 10 s de **posição** | `net/savecadence.ts` | — |
 | O convidado não atravessa portal sozinho: a sala segue o anfitrião — desvio consciente do doc 14 | `net/dimensionsync.ts` | — (decisão) |
 | Mod não tem tabela de mob, som, estrutura nem conquista; nem uso de item próprio, nem ouvinte de `world.setBlock` | `mods/types.ts` | quando o primeiro mod pedir |
 | Tirar um mod de um mundo de propósito não existe: o mundo pede os mods do último save | `mods/worldmods.ts` | — |
@@ -302,6 +303,7 @@ As pendências anteriores seguem abaixo, com as verificações de outubro e os r
 
 | O quê | De quando | Fecha em |
 |---|---|---|
+| M35 em dois aparelhos no mesmo Wi-Fi, câmera, código manual, queda e reconexão com pilhas nomeadas | 2026-12-13 | M22 |
 | M34 em celular, incluindo troca de aplicativo com a bancada aberta, mochila cheia e fabricação por toque | 2026-12-13 | M22 |
 | M33 em celular de baixo desempenho, incluindo ocultar e reabrir o jogo, atravessar portais e importar um mundo grande | 2026-12-13 | M22 |
 | Domínio `craftlite.zomertech.com.br` configurado (Cloudflare e Pages) e o jogo instalando e abrindo offline lá | 2026-10-18 | M22 |
@@ -341,17 +343,17 @@ Estão nos comentários dos módulos; os que mudam o que o jogador vê:
 
 ## 6. Próximo passo recomendado
 
-**Próximo trabalho de código — M35.** Seguir o [roadmap](14-roadmap.md#estabilização-antes-do-m27).
+**Próximo trabalho de código — M36.** Seguir o [roadmap](14-roadmap.md#estabilização-antes-do-m27).
 
-1. Preservar a versão offline válida quando uma atualização falhar ao baixar arquivos essenciais.
-2. Informar quando não houver candidato local para o WebRTC e oferecer nova tentativa.
-3. Detectar mudanças de nome nas pilhas do convidado e conferir a restauração ao reconectar.
-4. Atualizar os testes de câmera e rede. A prova em dois aparelhos no mesmo Wi-Fi segue no M22.
+1. Medir o autosave com 100, 1.000 e 10.000 colunas e retirar a varredura completa.
+2. Limpar as cópias de emergência após confirmar a exclusão do mundo.
+3. Tratar falhas dos workers e separar de `main.ts` o fluxo de abertura de mundos.
+4. Alinhar o limite de 350 KB local e no CI e automatizar o teste offline. A câmera já roda no fluxo de rede.
 
 **Após a estabilização, retomar o M27** (bichos, doc 14). Cavalo com sela pelo sistema de veículos, gato, coelho,
 peixes vivos, guia e etiqueta de nome. O aceite pede o tick de 20 mobs sem regressão e as vozes
 novas dentro do orçamento de áudio do M25 — que já as gera sob demanda. Folga hoje: 268 camadas,
-34,8 KB de bundle em português, 1,04 MB de áudio no pico. Tela nova (a do cavalo, por exemplo) segue as
+34,4 KB de bundle em português, 1,04 MB de áudio no pico. Tela nova (a do cavalo, por exemplo) segue as
 sete regras do M32 (doc 14) e entra no `scripts/ui-fit.mjs`.
 
 **Do usuário: o M22** (aparelho e MVP). O roteiro, numa sessão de celular, em ordem:

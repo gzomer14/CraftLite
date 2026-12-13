@@ -9,6 +9,7 @@
  */
 
 import { t } from '../core/i18n';
+import type { ItemStack } from '../data/items';
 
 export const DB_NAME = 'craftlite';
 export const DB_VERSION = 1;
@@ -81,6 +82,8 @@ export interface PlayerSave {
   selected: number;
   /** Inventário serializado como triplas [item, count, damage]. */
   inventory: number[];
+  /** Cursor e entradas temporárias da bancada, da mesa e da bigorna (M34). */
+  inTransit?: ItemStack[];
   /**
    * Encantamentos, um inteiro por slot, na mesma ordem do inventário (M6).
    *

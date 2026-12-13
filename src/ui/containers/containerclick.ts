@@ -6,7 +6,7 @@
  * tela, e é testável sem DOM.
  */
 
-import { itemDef, type ItemStack } from '../../data/items';
+import { maxStackOf, sameStackKind, type ItemStack } from '../../data/items';
 import { Furnace, type ContainerView } from '../../game/container';
 import { brewingAccepts } from '../../game/brewing';
 import type { ClickButton, Inventory } from '../../game/inventory';
@@ -22,7 +22,7 @@ index: number, button: ClickButton, shift: boolean,
 onFurnaceOutput?: (furnace: Furnace, item: number) => void,
 onAnvilTake?: () => ItemStack | null,
 ): void {
-if (container === null) return;
+  if (container === null) return;
 
   const slot = container.get(index);
 
@@ -93,8 +93,8 @@ if (container === null) return;
     return;
   }
 
-  if (slot.item === cursor.item && slot.damage === cursor.damage) {
-    const max = itemDef(slot.item)?.maxStack ?? 64;
+  if (sameStackKind(slot, cursor)) {
+    const max = maxStackOf(slot.item);
     const moved = button === 'right' ? Math.min(1, max - slot.count) : Math.min(cursor.count, max - slot.count);
     if (moved <= 0) return;
     slot.count += moved;

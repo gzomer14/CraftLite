@@ -12,7 +12,7 @@ Ordem de execução pensada para que **exista algo jogável cedo** e para que o 
 
 ---
 
-**Próximo marco de código** — M34. Consulte a [ordem de estabilização](#estabilização-antes-do-m27)
+**Próximo marco de código** — M35. Consulte a [ordem de estabilização](#estabilização-antes-do-m27)
 e os critérios de aceite dos quatro marcos aprovados em dezembro.
 
 ## M0 — Esqueleto e renderizador (a fundação)
@@ -1171,24 +1171,27 @@ mundo. Começar pelos casos de sobrescrita e de mistura entre dimensões.
 
 ---
 
-## M34 — Correções de inventário e fabricação ⬜
+## M34 — Correções de inventário e fabricação ✅
+
+**Implementado em 13/12/2026.** Os testes de regressão e o Chromium cobrem os critérios abaixo.
+A validação em aparelho físico segue no M22.
 
 **Objetivo.** Conservar os itens do jogador ao mover pilhas, fabricar e interromper a partida.
 
-- [ ] **Itens em trânsito (05, 06).** Recuperar o cursor e os ingredientes da bancada 3×3 ao
+- [x] **Itens em trânsito (05, 06).** Recuperar o cursor e os ingredientes da bancada 3×3 ao
       salvar com a tela aberta. Conferir também bigorna e mesa de encantamento. Excluir a prévia
       do resultado e devolver cada item uma única vez, inclusive com a mochila cheia.
-- [ ] **Fabricação com Shift (07).** Conferir a capacidade antes de inserir cada receita.
+- [x] **Fabricação com Shift (07).** Conferir a capacidade antes de inserir cada receita.
       Se o resultado inteiro não couber, deixar a grade e os slots intactos nessa tentativa.
-- [ ] **Pilhas com nomes (08).** Usar a mesma regra de compatibilidade de item, dano, nome e
+- [x] **Pilhas com nomes (08).** Usar a mesma regra de compatibilidade de item, dano, nome e
       encantamentos em clique simples, botão direito, duplo clique, arraste e transferência rápida.
 
 **Critérios de aceite**
 
-- [ ] No navegador com IndexedDB, guardar dois diamantes e segurar três no cursor. Recarregar
+- [x] No navegador com IndexedDB, guardar dois diamantes e segurar três no cursor. Recarregar
       com a mochila aberta e recuperar exatamente cinco. Repetir com ingredientes na bancada,
       incluindo uma saída com a aba oculta e uma restauração pela cópia de emergência.
-- [ ] Fabricar quatro tábuas com um tronco e espaço para zero a quatro tábuas. Só com quatro
+- [x] Fabricar quatro tábuas com um tronco e espaço para zero a quatro tábuas. Só com quatro
       vagas a receita consome o tronco e entrega as quatro. Repetir em lote e confirmar que as
       pilhas “Casa” e “Ponte” continuam separadas.
 

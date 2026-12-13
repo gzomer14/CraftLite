@@ -697,11 +697,14 @@ export interface ItemStack {
    * `game/enchanting.ts` para a razão de ser um inteiro e não um objeto.
    */
   ench?: number;
-  /**
-   * Nome dado na bigorna (M15). Só em item que não empilha — ver
-   * `game/anvil.ts` —, então juntar pilhas nunca precisa escolher um nome.
-   */
+  /** Nome personalizado, inclusive em pilhas recebidas de mods ou saves. */
   name?: string;
+}
+
+/** Mesma identidade de pilha. A quantidade e o espaço livre são verificados à parte. */
+export function sameStackKind(a: ItemStack, b: ItemStack): boolean {
+  return a.item === b.item && a.damage === b.damage && a.name === b.name
+    && (a.ench ?? 0) === (b.ench ?? 0);
 }
 
 export function makeStack(item: number, count = 1): ItemStack {

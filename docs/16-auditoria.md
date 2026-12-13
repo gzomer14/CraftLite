@@ -12,6 +12,39 @@ e do README — elas não têm grid por arquivo porque o registro não existia a
 
 ---
 
+## 2026-12-13 20:33 UTC · M34 — Correções de inventário e fabricação
+
+**Pedido do usuário** — “Feito segue com o próximo”, após o merge do PR #15.
+
+**Resultado.** Reproduzimos os achados 05 a 08 sobre `7d869d0`. No Chromium, os cinco
+diamantes voltaram pelo IndexedDB após a recarga com a mochila aberta. Na recarga seguinte,
+a cópia de emergência preservou os três diamantes nomeados da bancada e os dois guardados.
+Shift só entregou receitas completas. As pilhas Casa e Ponte continuaram separadas.
+Também corrigimos a devolução duplicada de ingredientes pelo livro quando faltava um item.
+
+| Ação | Arquivo | O que mudou |
+|---|---|---|
+| `~` | `src/save/db.ts` | Adiciona o campo opcional de pilhas em trânsito ao registro do jogador. |
+| `~` | `src/game/playersave.ts` | Guarda as pilhas sem as prévias e devolve os itens ao abrir o jogo. |
+| `~` | `src/game/savegame.ts` | Restaura a dimensão e os itens no chão antes do excedente da mochila. |
+| `~` | `src/game/workbench.ts` | Copia o cursor e as entradas temporárias e evita devolver o mesmo ingrediente duas vezes. |
+| `~` | `src/game/inventory.ts` | Verifica o espaço por receita, protege a prévia e mantém os metadados nas transferências. |
+| `~` | `src/data/items.ts` | Define a comparação de item, dano, nome e encantamentos. |
+| `~` | `src/game/container.ts`, `src/game/itemflow.ts` | Aplica a mesma regra aos contêineres e funis. |
+| `~` | `src/ui/containers/containerclick.ts` | Conserva as diferenças entre as pilhas nos dois botões do mouse. |
+| `+` | `tests/m34.test.ts` | Acrescenta 25 casos de regressão, incluindo mochila cheia no Nether e saves antigos. |
+| `~` | `scripts/smoke.mjs` | Testa Shift, nomes, recarga pelo IndexedDB e aba oculta simulada com a escrita interrompida. |
+| `~` | `README.md`, `docs/14-roadmap.md` | Registra o M34 e indica o M35 como próxima etapa. |
+| `~` | `docs/15-status.md`, `docs/15-historico.md` | Atualiza as métricas, arquiva o detalhe do M33 e registra as pendências. |
+| `~` | `docs/16-auditoria.md` | Registra esta sessão. |
+
+**Verificação.** Passaram 2.582 testes em 137 arquivos, lint, build e orçamento de 350 KB.
+O jogo ocupa 315,2 KB em português e 328,6 KB em inglês com gzip. No Chromium, passaram os 15 passos
+do jogo, os seis dos mods e o encaixe de 27 telas em 640×360 e 844×390. A validação em
+aparelho físico segue no M22.
+
+---
+
 ## 2026-12-13 18:05 UTC · M33 — Integridade dos mundos e salvamentos
 
 **Pedido do usuário** — “Merge feito, pode começar a implementar as correções”.

@@ -14,7 +14,7 @@
  *   45      resultado do craft
  */
 
-import { itemDef, maxStackOf, type ItemStack } from '../data/items';
+import { itemDef, maxStackOf, sameStackKind, type ItemStack } from '../data/items';
 
 export const HOTBAR_START = 0;
 export const HOTBAR_END = 9;
@@ -140,7 +140,7 @@ export class Inventory {
       return true;
     }
 
-    if (slot.item === cursor.item && slot.damage === cursor.damage) {
+    if (sameStackKind(slot, cursor)) {
       const max = maxStackOf(slot.item);
       const room = max - slot.count;
       // Mesmo item e slot cheio: não troca nem move. Trocar aqui seria
@@ -182,7 +182,7 @@ export class Inventory {
       return true;
     }
 
-    if (slot.item === cursor.item && slot.damage === cursor.damage) {
+    if (sameStackKind(slot, cursor)) {
       if (slot.count >= maxStackOf(slot.item)) return false;
       slot.count++;
       cursor.count--;
@@ -216,17 +216,13 @@ export class Inventory {
       // Trava de segurança: uma receita mal formada não pode travar o frame.
       while (crafted < 1024) {
         const current = this.slots[CRAFT_RESULT];
-        if (current === null) break;
-        const leftover = this.give(current.item, current.count, current.damage);
-        if (leftover > 0) {
-          // Não coube: devolve o que sobrou e para.
-          this.give(current.item, leftover, current.damage);
-          break;
-        }
-        this.takeResult?.();
+        // Uma receita inteira por vez. Só notificar a UI depois do consumo.
+        if (current === null || !this.canFit(current) || this.takeResult === null) break;
+        this.insertStack(current);
+        this.takeResult();
         crafted++;
       }
-      this.changed();
+      if (crafted > 0) this.changed();
       return crafted > 0;
     }
 
@@ -236,7 +232,7 @@ export class Inventory {
       this.changed();
       return true;
     }
-    if (this.cursor.item === result.item && this.cursor.damage === result.damage
+    if (sameStackKind(this.cursor, result)
       && this.cursor.count + result.count <= maxStackOf(result.item)) {
       this.cursor.count += result.count;
       this.takeResult?.();
@@ -295,16 +291,14 @@ export class Inventory {
   }
 
   /** Empilha em uma faixa; devolve quanto sobrou. */
-  private moveInto(stack: ItemStack, range: SlotRange, exclude: number): number {
-    let remaining = stack.count;
+  private moveInto(stack: ItemStack, range: SlotRange, exclude: number, remaining = stack.count): number {
     const max = maxStackOf(stack.item);
 
     // Primeiro empilha no que já existe.
     for (let i = range.start; i < range.end && remaining > 0; i++) {
       if (i === exclude) continue;
       const slot = this.slots[i];
-      if (slot === null || slot.item !== stack.item || slot.damage !== stack.damage) continue;
-      if ((slot.ench ?? 0) !== (stack.ench ?? 0) || slot.name !== stack.name) continue;
+      if (slot === null || !sameStackKind(slot, stack)) continue;
       const room = max - slot.count;
       if (room <= 0) continue;
       const moved = Math.min(room, remaining);
@@ -324,7 +318,7 @@ export class Inventory {
   /** Tecla 1–9 com o cursor sobre um slot: troca com aquele slot da hotbar. */
   private swapWithHotbar(index: number, hotbarIndex: number): boolean {
     if (hotbarIndex < 0 || hotbarIndex >= 9) return false;
-    if (index === hotbarIndex) return false;
+    if (index === hotbarIndex || index === CRAFT_RESULT) return false;
     const a = this.slots[index];
     const b = this.slots[hotbarIndex];
     this.slots[index] = b;
@@ -348,7 +342,7 @@ export class Inventory {
       for (let i = 0; i < this.slots.length && cursor.count < max; i++) {
         if (i === CRAFT_RESULT) continue;
         const slot = this.slots[i];
-        if (slot === null || slot.item !== cursor.item || slot.damage !== cursor.damage) continue;
+        if (slot === null || !sameStackKind(slot, cursor)) continue;
         if (onlyPartial && slot.count >= max) continue;
         const moved = Math.min(max - cursor.count, slot.count);
         cursor.count += moved;
@@ -373,7 +367,7 @@ export class Inventory {
       if (index === CRAFT_RESULT) continue;
       const slot = this.slots[index];
       if (slot === null) { valid.push(index); continue; }
-      if (slot.item === cursor.item && slot.damage === cursor.damage
+      if (sameStackKind(slot, cursor)
         && slot.count < maxStackOf(cursor.item)) valid.push(index);
     }
     if (valid.length === 0) return false;
@@ -408,6 +402,7 @@ export class Inventory {
   }
 
   dropFrom(index: number, whole: boolean): boolean {
+    if (index === CRAFT_RESULT) return false;
     const slot = this.slots[index];
     if (slot === null) return false;
     const count = whole ? slot.count : 1;
@@ -448,38 +443,34 @@ export class Inventory {
 
   // --- utilidades ----------------------------------------------------------
 
-  /**
-   * Guarda itens; devolve quanto não coube. Hotbar primeiro, como o original.
-   *
-   * `ench` viaja junto porque este é o caminho de quem **reconstrói** a pilha a
-   * partir dos campos (coletar do chão, shift-clique vindo de um baú): sem ele,
-   * guardar uma picareta encantada apagaria o encantamento em silêncio.
-   */
-  /**
-   * Guarda uma pilha inteira — encantamento e nome junto (M15). É o caminho
-   * de quem move uma pilha que já existe: recolher do chão, shift-clique, a
-   * grade que volta ao fechar. Devolve quanto não coube; a pilha não muda.
-   */
-  giveStack(stack: ItemStack): number {
-    const copy: ItemStack = { ...stack };
-    let remaining = this.moveInto(copy, { start: HOTBAR_START, end: HOTBAR_END }, -1);
-    if (remaining > 0) {
-      copy.count = remaining;
-      remaining = this.moveInto(copy, { start: MAIN_START, end: MAIN_END }, -1);
+  /** A mesma faixa e a mesma regra de empilhamento de insertStack, sem escrita. */
+  private canFit(stack: ItemStack): boolean {
+    const max = maxStackOf(stack.item);
+    let needed = stack.count;
+    for (let i = HOTBAR_START; i < MAIN_END; i++) {
+      const slot = this.slots[i];
+      if (slot === null) needed -= max;
+      else if (sameStackKind(slot, stack)) needed -= Math.max(0, max - slot.count);
+      if (needed <= 0) return true;
     }
+    return false;
+  }
+
+  /** Hotbar primeiro. Devolve o excedente sem alterar a pilha de origem. */
+  private insertStack(stack: ItemStack): number {
+    const remaining = this.moveInto(stack, { start: HOTBAR_START, end: HOTBAR_END }, -1);
+    if (remaining === 0) return 0;
+    return this.moveInto(stack, { start: MAIN_START, end: MAIN_END }, -1, remaining);
+  }
+
+  giveStack(stack: ItemStack): number {
+    const remaining = this.insertStack(stack);
     if (remaining !== stack.count) this.changed();
     return remaining;
   }
 
   give(item: number, count: number, damage = 0, ench = 0): number {
-    const stack: ItemStack = { item, count, damage, ench };
-    let remaining = this.moveInto(stack, { start: HOTBAR_START, end: HOTBAR_END }, -1);
-    if (remaining > 0) {
-      stack.count = remaining;
-      remaining = this.moveInto(stack, { start: MAIN_START, end: MAIN_END }, -1);
-    }
-    if (remaining !== count) this.changed();
-    return remaining;
+    return this.giveStack({ item, count, damage, ench });
   }
 
   /** Consome uma unidade do slot ativo. */

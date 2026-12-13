@@ -311,11 +311,14 @@ export class SaveGame {
     this.session.villages.loadBans(this.meta.villageBans);
     this.session.dragonFight.restore(this.meta.end);
     this.session.journal.map.load(regions);
+    // Trocar de dimensão limpa o chão. Restaurá-lo antes de devolver os
+    // itens do jogador evita que o excedente de uma mochila cheia desapareça.
+    if (saved !== undefined) this.session.enterDimension(saved.dimension ?? 0);
+    this.applyDimension(state);
     if (saved !== undefined) {
       this.lastSnapshotAt = saved.savedAt ?? 0;
       this.restore(saved);
     }
-    this.applyDimension(state);
     this.restoring = false;
     return saved !== undefined;
   }

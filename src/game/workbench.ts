@@ -204,19 +204,17 @@ export class Workbench {
     // do resultado precisam estar na mochila para a bancada achá-las.
     this.host.inventory.stowCursor();
     this.returnCraftGrid();
-    const taken: number[] = [];
     for (let row = 0; row < entry.height; row++) {
       for (let column = 0; column < entry.width; column++) {
         const candidates = entry.cells[row * entry.width + column];
         if (candidates === null || candidates === undefined) continue;
-        const item = this.takeOneOf(candidates);
-        if (item < 0) {
-          for (const back of taken) this.host.inventory.give(back, 1);
+        const stack = this.takeOneOf(candidates);
+        if (stack === null) {
+          // Tudo que saiu da mochila já está na grade. Devolver uma vez só.
           this.returnCraftGrid();
           return false;
         }
-        taken.push(item);
-        this.setGridSlot(grid, row * size + column, { item, count: 1, damage: 0 });
+        this.setGridSlot(grid, row * size + column, stack);
       }
     }
     this.refreshCraftResult();
@@ -224,7 +222,7 @@ export class Workbench {
   }
 
   /** Tira uma unidade do primeiro candidato que existir no inventário. */
-  private takeOneOf(candidates: readonly number[]): number {
+  private takeOneOf(candidates: readonly number[]): ItemStack | null {
     const inv = this.host.inventory;
     for (const item of candidates) {
       for (let i = 0; i < CRAFT_START; i++) {
@@ -232,10 +230,10 @@ export class Workbench {
         if (stack === null || stack.item !== item || stack.damage !== 0) continue;
         stack.count--;
         if (stack.count <= 0) inv.set(i, null);
-        return item;
+        return { ...stack, count: 1 };
       }
     }
-    return -1;
+    return null;
   }
 
   /** Escreve numa célula da grade ativa (bancada ou inventário). */
@@ -243,6 +241,24 @@ export class Workbench {
     if (this.openScreen === 'crafting') this.bench.set(index, stack);
     else this.host.inventory.slots[CRAFT_START + index] = stack;
     grid.slots[index] = stack;
+  }
+
+  /**
+   * Pilhas que ainda pertencem ao jogador, fora dos slots salvos da mochila.
+   * A grade 2×2 já está nesses slots. Não tocar na tela durante o autosave.
+   */
+  snapshotInputs(): ItemStack[] {
+    const stacks: ItemStack[] = [];
+    const cursor = this.host.inventory.cursor;
+    if (cursor !== null) stacks.push({ ...cursor });
+    for (const container of [this.bench, this.enchantTable, this.anvil]) {
+      for (let i = 0; i < container.size; i++) {
+        if (container === this.anvil && i === ANVIL_OUTPUT) continue;
+        const stack = container.get(i);
+        if (stack !== null) stacks.push({ ...stack });
+      }
+    }
+    return stacks;
   }
 
   /** Devolve os ingredientes da grade ao inventário ao fechar. */

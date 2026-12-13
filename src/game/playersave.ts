@@ -7,7 +7,7 @@
  * duas funções — o formato é um só.
  */
 
-import { INVENTORY_SIZE } from './inventory';
+import { CRAFT_RESULT, CRAFT_START, INVENTORY_SIZE } from './inventory';
 import { DIM_OVERWORLD } from '../data/dimensions';
 import type { PlayerSave } from '../save/db';
 import type { Player } from '../entity/player';
@@ -21,7 +21,7 @@ session: Session, player: Player, worldId: string, playerId: string,
   const inventory: number[] = new Array(INVENTORY_SIZE * 3).fill(0);
   const enchants: number[] = new Array(INVENTORY_SIZE).fill(0);
   let names: (string | null)[] | undefined;
-  for (let i = 0; i < INVENTORY_SIZE; i++) {
+  for (let i = 0; i < CRAFT_RESULT; i++) {
     const stack = session.inventory.get(i);
     if (stack === null) continue;
     inventory[i * 3] = stack.item;
@@ -34,8 +34,9 @@ session: Session, player: Player, worldId: string, playerId: string,
     }
   }
 
+  const inTransit = session.workbench.snapshotInputs();
   return {
-    worldId: worldId,
+    worldId,
     playerId,
     x: player.x,
     y: player.y,
@@ -48,6 +49,7 @@ session: Session, player: Player, worldId: string, playerId: string,
     selected: session.inventory.selected,
     dimension: session.world.dimension,
     inventory,
+    inTransit: inTransit.length > 0 ? inTransit : undefined,
     enchants,
     names,
     xp: session.xp.total,
@@ -89,20 +91,24 @@ export function restorePlayer(session: Session, player: Player, saved: PlayerSav
   session.achievements.setMask(saved.achievements ?? 0);
   session.guide.restore(saved.guide);
 
-  for (let i = 0; i < INVENTORY_SIZE; i++) {
+  // O jogo reabre sem tela. A prévia da receita nunca é um item, inclusive
+  // nos saves antigos que a gravavam no último slot.
+  const inv = session.inventory;
+  for (let i = 0; i < CRAFT_RESULT; i++) {
     const item = saved.inventory[i * 3] ?? 0;
     const count = saved.inventory[i * 3 + 1] ?? 0;
-    session.inventory.set(
-      i,
-      item > 0 && count > 0
-        ? withName({
-          item, count,
-          damage: saved.inventory[i * 3 + 2] ?? 0,
-          ench: saved.enchants?.[i] ?? 0,
-        }, saved.names?.[i])
-        : null,
-    );
+    const stack = item > 0 && count > 0 ? withName({
+      item, count,
+      damage: saved.inventory[i * 3 + 2] ?? 0,
+      ench: saved.enchants?.[i] ?? 0,
+    }, saved.names?.[i]) : null;
+    if (i < CRAFT_START) inv.set(i, stack);
+    else {
+      inv.set(i, null);
+      if (stack !== null) returnStack(session, stack);
+    }
   }
+  for (const stack of saved.inTransit ?? []) returnStack(session, stack);
 
   session.journal.markers.restore(saved.markers as Partial<Marker>[] | undefined);
   session.journal.stats.restore(saved.stats);
@@ -114,6 +120,14 @@ export function restorePlayer(session: Session, player: Player, saved: PlayerSav
     session.spawnY = saved.bedSpawn[1];
     session.spawnZ = saved.bedSpawn[2];
   }
+}
+
+/** Só o que não coube volta ao chão, aos pés do jogador, sem arremesso. */
+function returnStack(session: Session, stack: ItemStack): void {
+  const left = session.inventory.giveStack(stack);
+  if (left === 0) return;
+  const { x, y, z } = session.player;
+  session.items.spawn(x, y, z, { ...stack, count: left });
 }
 
 function withName(stack: ItemStack, name: string | null | undefined): ItemStack {

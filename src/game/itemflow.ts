@@ -20,7 +20,7 @@
  */
 
 import { AIR, BLOCK_BY_NAME, LAVA, WATER, blockIdOf, defOf, makeState, stateBitsOf } from '../data/blocks';
-import { ITEM_BY_NAME, itemDef, maxStackOf, type ItemStack } from '../data/items';
+import { ITEM_BY_NAME, itemDef, maxStackOf, sameStackKind, type ItemStack } from '../data/items';
 import { PISTON_STEP } from '../world/mesh/shapes';
 import { isSource, makeFluid } from '../world/fluids';
 import { signalOfFullness } from '../world/redstoneparts';
@@ -354,7 +354,7 @@ export function insertOne(container: Container, one: ItemStack, entry: Entry): b
   }
   for (let i = 0; i < container.size; i++) {
     const slot = container.get(i);
-    if (slot === null || !sameKind(slot, one)) continue;
+    if (slot === null || !sameStackKind(slot, one)) continue;
     if (slot.count >= maxStackOf(slot.item)) continue;
     slot.count++;
     container.set(i, slot);
@@ -374,16 +374,10 @@ function insertAt(container: Container, index: number, one: ItemStack): boolean 
     container.set(index, { ...one, count: 1 });
     return true;
   }
-  if (!sameKind(slot, one) || slot.count >= maxStackOf(slot.item)) return false;
+  if (!sameStackKind(slot, one) || slot.count >= maxStackOf(slot.item)) return false;
   slot.count++;
   container.set(index, slot);
   return true;
-}
-
-/** Duas pilhas que se juntam: mesmo item, dano, encantamento e sem nome. */
-function sameKind(a: ItemStack, b: ItemStack): boolean {
-  return a.item === b.item && a.damage === b.damage && (a.ench ?? 0) === (b.ench ?? 0)
-    && a.name === undefined && b.name === undefined;
 }
 
 /**
@@ -416,7 +410,7 @@ function fits(container: Container, stack: ItemStack): boolean {
   for (let i = 0; i < container.size; i++) {
     const slot = container.get(i);
     if (slot === null) return true;
-    if (sameKind(slot, stack) && slot.count < maxStackOf(slot.item)) return true;
+    if (sameStackKind(slot, stack) && slot.count < maxStackOf(slot.item)) return true;
   }
   return false;
 }

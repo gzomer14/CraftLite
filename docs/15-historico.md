@@ -3611,3 +3611,23 @@ Aceite: **`npm run ui:fit`** — 25 telas em 640×360 e 844×390, nenhuma rola. 
   Texturas passavam da borda em 640×360. Causa: a coluna `auto` da grade de `.menu-screen` crescia
   com o conteúdo. Agora é `minmax(0,1fr)`; o segmento que não cabe desce para baixo do rótulo; a
   tela de Texturas ficou mais enxuta. `ui-fit.mjs` diz como rodar com a DejaVu na máquina local.
+
+---
+
+## Acrescentado em 2026-12-13 20:33 UTC — detalhe do M33 ao fechar o M34
+
+### M33 — Integridade dos mundos e salvamentos ✅ — 2026-12-13
+
+- O botão **Tentar de novo** repete a leitura da lista ou do mundo. A sessão só inicia o
+  jogo e instala os eventos de saída depois de restaurar os dados. Uma falha ao ler o terreno
+  devolve a coluna à fila com uma pausa de um segundo.
+- A viagem pelo portal suspende a simulação até gravar a origem e ler o destino. Se a leitura
+  falhar depois de mudar a chave, a próxima tentativa repete apenas a leitura.
+- Cada alteração de bloco recebe uma revisão. A fila de gravação mantém as colunas descarregadas
+  disponíveis até confirmar a escrita. Uma falha mantém as regiões alteradas e esquecidas do
+  mapa pendentes e impede a confirmação de sucesso.
+- Um terreno truncado só volta a ser gerado depois de copiar os bytes originais para a quarentena.
+  A importação de `.clw` exige os campos da versão e grava o mundo em uma única transação.
+- Os casos estão em `tests/m33.test.ts`, `tests/dimensionrace.test.ts` e `tests/archive.test.ts`.
+  O Chromium usa um mundo descartável para interromper uma importação na última escrita e
+  conferir as chaves em todos os armazenamentos do IndexedDB.

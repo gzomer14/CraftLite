@@ -314,7 +314,102 @@ try {
   })()`, 90000);
   passo('depois de recarregar, o bloco continua quebrado', bloco === 'id:0', bloco);
 
-  const erros = JSON.parse(await cdp.avaliar('JSON.stringify(window.__smoke.erros)'));
+  // 7. M34: a mesma mochila sobrevive a duas recargas por caminhos distintos.
+  const erros = [];
+  async function recolherErros() {
+    erros.push(...JSON.parse(await cdp.avaliar('JSON.stringify(window.__smoke.erros)')));
+  }
+  async function reabrir(soBanco) {
+    await recolherErros();
+    await cdp.enviar('Page.reload');
+    await ate(cdp, "window.__smoke === undefined && document.readyState === 'complete' && !!document.getElementById('title-screen')");
+    await cdp.avaliar(HELPERS);
+    // No perfil descartável, tirar só a cópia de emergência do mundo de teste.
+    if (soBanco) await cdp.avaliar(`localStorage.removeItem(${JSON.stringify(chave)}), true`);
+    await cdp.avaliar("__smoke.botao(document.getElementById('title-screen'), 'Jogar').click(), true");
+    await ate(cdp, 'window.__craftlite?.world.chunkCount > 2', 90000);
+  }
+  const chave = await cdp.avaliar("'craftlite.emergency.' + __craftlite.save.worldMeta.id + '.local'");
+  const shift = await cdp.avaliar(`(() => {
+    const { session, items } = __craftlite;
+    const inv = session.inventory;
+    const plank = items.get('oak_planks').id;
+    const log = items.get('oak_log').id;
+    const stack = (item, count) => ({ item, count, damage: 0 });
+    session.workbench.toggleInventory();
+    for (let i = 0; i < 36; i++) inv.set(i, stack(plank, 64));
+    for (const space of [0, 1, 2, 3, 4, 6, 8]) {
+      inv.set(0, stack(plank, 64 - space));
+      inv.set(41, stack(log, 2));
+      inv.click(45, 'left', { shift: true });
+      const crafts = Math.floor(space / 4);
+      if (inv.countOf(plank) !== 36 * 64 - space + 4 * crafts ||
+          (inv.get(41)?.count ?? 0) !== 2 - crafts) return false;
+    }
+    for (let i = 0; i < 46; i++) inv.set(i, null);
+    inv.set(0, { ...stack(plank, 3), name: 'Casa' });
+    inv.set(1, { ...stack(plank, 2), name: 'Ponte' });
+    inv.click(0, 'left');
+    inv.click(1, 'left');
+    const ok = inv.get(1)?.name === 'Casa' && inv.cursor?.name === 'Ponte';
+    inv.click(0, 'left');
+    return ok;
+  })()`);
+  passo('Shift só fabrica lotes inteiros e nomes diferentes continuam separados', shift === true);
+
+  const salvo = await cdp.avaliar(`(async () => {
+    const { session, items, save } = __craftlite;
+    const inv = session.inventory;
+    const item = items.get('diamond').id;
+    inv.set(0, { item, count: 3, damage: 0 });
+    inv.set(1, { item, count: 2, damage: 0 });
+    inv.click(0, 'left');
+    return await save.saveAll() && inv.cursor?.count === 3 && inv.countOf(item) === 2
+      && session.workbench.openScreen === 'inventory';
+  })()`);
+  if (!salvo) throw new Error('não salvou com três diamantes no cursor');
+  await reabrir(true);
+  const cinco = await cdp.avaliar(`(() => {
+    const { session, items } = __craftlite;
+    return session.inventory.countOf(items.get('diamond').id) === 5 && session.inventory.cursor === null;
+  })()`);
+  passo('IndexedDB devolve uma só vez os dois diamantes guardados e os três do cursor', cinco === true);
+
+  // O evento real da página executa a cópia síncrona. Interromper a escrita do
+  // jogador no banco e impedir que beforeunload refaça a cópia durante o reload.
+  const emergencia = await cdp.avaliar(`(async () => {
+    const { session, items, save } = __craftlite;
+    const inv = session.inventory, work = session.workbench;
+    const diamond = items.get('diamond').id;
+    work.setScreen('crafting', work.bench);
+    if (!inv.take(diamond, 3)) return false;
+    work.bench.set(8, { item: diamond, count: 3, damage: 0, name: 'Bancada' });
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      if (this.name === 'players') throw new DOMException('Teste de interrupção', 'UnknownError');
+      return put.apply(this, args);
+    };
+    const persist = save.saveAll.bind(save);
+    let pending;
+    save.saveAll = () => (pending = persist());
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    save.writeEmergency = () => {};
+    const saved = await pending;
+    const copy = JSON.parse(localStorage.getItem(${JSON.stringify(chave)}));
+    return saved === false && copy.inTransit?.[0]?.name === 'Bancada'
+      && work.bench.get(8)?.count === 3 && inv.countOf(diamond) === 2;
+  })()`);
+  if (!emergencia) throw new Error('falhou a cópia de emergência da bancada');
+  await reabrir(false);
+  const bancada = await cdp.avaliar(`(() => {
+    const { session, items } = __craftlite;
+    const inv = session.inventory;
+    return inv.countOf(items.get('diamond').id) === 5 && session.workbench.bench.isEmpty
+      && inv.slots.find(s => s?.name === 'Bancada')?.count === 3;
+  })()`);
+  passo('aba oculta e banco interrompido recuperam os três diamantes da bancada', bancada === true);
+  await recolherErros();
   passo('nenhum erro na página', erros.length === 0, erros.slice(0, 3).join(' | '));
   console.log(`\nsmoke: ${passos.length} passos, todos verdes`);
 } catch (e) {

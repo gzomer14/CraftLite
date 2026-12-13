@@ -9,10 +9,10 @@
 > Os documentos 00 a 14 são **normativos**: descrevem o que o jogo deve ser. Este é **descritivo**:
 > reflete o código de hoje e é atualizado ao fim de cada entrega.
 
-**Última atualização:** 2026-12-13 18:05 UTC — **M33 implementado**. As dez correções de
-integridade dos mundos passaram nos testes automatizados. A próxima etapa é o M34, de inventário
-e fabricação. O M22 continua em paralelo para validação em aparelho físico. Veja os
-[critérios de aceite no roadmap](14-roadmap.md#estabilização-antes-do-m27).
+**Última atualização:** 2026-12-13 20:33 UTC — **M34 implementado**. A recuperação dos itens em
+trânsito e as correções de fabricação e empilhamento passaram nos testes automatizados. A próxima
+etapa é o M35, de estabilidade do PWA e multiplayer. A validação em aparelhos segue no M22.
+Veja os [critérios de aceite no roadmap](14-roadmap.md#estabilização-antes-do-m27).
 
 ---
 
@@ -65,8 +65,8 @@ e fabricação. O M22 continua em paralelo para validação em aparelho físico.
 | **M31** Horizonte | terreno distante, folhas e água que se mexem — só T1+ | ⬜ proposto em 2026-10-19 | — |
 | **M32** Interface nova | um tema só, nenhuma tela rola num celular deitado, ✕ e toque fora no lugar do "Fechar", JOGAR que continua, pausa em ladrilhos, opções em abas — pedido do usuário | ✅ concluído em 2026-10-20 | **não visto em aparelho** (visto no Chromium, em 640×360, 844×390 e 1280×720) |
 | **M33** Integridade dos mundos e salvamentos | restauração, dimensões, gravações concorrentes, mapa e arquivos | ✅ implementado em 2026-12-13 | falta validar em aparelho |
-| **M34** Correções de inventário e fabricação | cursor, grades temporárias, Shift e pilhas com nome | ⬜ planejado | **próximo de código** (§6) |
-| **M35** Estabilidade do PWA e multiplayer | atualização offline, pareamento, save do convidado e testes de rede | ⬜ planejado | após o M34, com validação em aparelho no M22 |
+| **M34** Correções de inventário e fabricação | cursor, grades temporárias, Shift e pilhas com nome | ✅ implementado em 2026-12-13 | falta validar em aparelho |
+| **M35** Estabilidade do PWA e multiplayer | atualização offline, pareamento, save do convidado e testes de rede | ⬜ planejado | **próximo de código** (§6), com validação em aparelho no M22 |
 | **M36** Otimização e manutenção técnica | custo do autosave, limpeza, workers, abertura de mundo e CI | ⬜ planejado | após o M35, antes do M27 |
 
 Legenda: ✅ pronto · 🚧 em andamento · ⬜ não iniciado
@@ -78,8 +78,8 @@ O multijogador saiu do escopo do M7 por decisão do usuário (2026-09-13) e volt
 
 ## 2. Métricas atuais
 
-Em 13/12/2026, os quatro portões confirmaram 2.557 testes em 136 arquivos, lint e build verdes,
-315,2 KB em português e 328,5 KB em inglês com gzip. Até o M36, use
+Em 13/12/2026, os quatro portões confirmaram 2.582 testes em 137 arquivos, lint e build verdes,
+315,2 KB em português e 328,6 KB em inglês com gzip. Até o M36, use
 `SIZE_BUDGET_KB=350 npm run size` para reproduzir o limite do CI. A revisão do mesmo dia confirmou
 os testes do jogo, mods e encaixe e mediu 386 ms na pior ação de inventário. Os resultados de
 rede, sala e câmera abaixo são históricos, anteriores à revisão. Veja as pendências do M35 no §5.
@@ -87,10 +87,10 @@ As demais medições são do fechamento do M32 ou da data indicada em cada linha
 
 | | Valor | Orçamento | Fonte |
 |---|---|---|---|
-| Bundle (gzip, o jogo sem mod) | **315,2 KB em português** (folga 34,8) e **328,5 em inglês** (inclui 13,4 do pacote `l/`). Antes do M33 eram 313,8 e 327,1 KB. O M32 somou 8,1 (o CSS das telas e os ícones). Eram 305,7 e 318,7 ao fechar o M26 (+6,1), 299,6 e 312,5 ao fechar o M25, e 311,2 nos dois antes dele (311,0 antes do M24; 308,3 antes do M23; a série completa está no [histórico](15-historico.md)). O orçamento cobra o inglês, o caminho mais pesado | < 350 KB | `npm run size` |
+| Bundle (gzip, o jogo sem mod) | **315,2 KB em português** (folga 34,8) e **328,6 em inglês** (inclui 13,4 do pacote `l/`). Antes do M34 eram 315,2 e 328,5 KB. Antes do M33 eram 313,8 e 327,1 KB. O M32 somou 8,1 (o CSS das telas e os ícones). Eram 305,7 e 318,7 ao fechar o M26 (+6,1), 299,6 e 312,5 ao fechar o M25, e 311,2 nos dois antes dele (311,0 antes do M24; 308,3 antes do M23; a série completa está no [histórico](15-historico.md)). O orçamento cobra o inglês, o caminho mais pesado | < 350 KB | `npm run size` |
 | Pedaço "depois" (`u/`) | **4,8 KB**: exportar e importar mundo, créditos, editor de placa, cota cheia; baixado na primeira vez que se usa uma delas, e no precache (abre offline) | fora do orçamento de abertura | `npm run size` |
-| Testes | **2557**, 136 arquivos (2539 antes do M33, 2524 antes do M32, 2436 antes do M26; 2424 antes do M25; 2423 antes do M24; 2404 antes do M23) | manter verde | `npm test` |
-| Smoke test de navegador | **12 passos verdes** com cota cheia, reversão da importação, nova tentativa após falha na leitura dos baús e confirmação do bloco ao voltar | verde | `npm run smoke` |
+| Testes | **2582**, 137 arquivos (2557 antes do M34, 2539 antes do M33, 2524 antes do M32, 2436 antes do M26; 2424 antes do M25; 2423 antes do M24; 2404 antes do M23) | manter verde | `npm test` |
+| Smoke test de navegador | **15 passos verdes** com cota cheia, importação interrompida, falha na leitura dos baús, persistência de blocos, Shift, pilhas nomeadas e duas recargas com itens em trânsito | verde | `npm run smoke` |
 | Smoke test da rede (M20.0) | **7 passos verdes**: dois Chrome, anfitrião e convidado pela página `rede.html`, trocando os códigos como uma pessoa; ligados em candidato `host` dos dois lados; ida e volta ~0,3 ms, perda 0/300, 6–18 MB/s. Com e sem mDNS (`SMOKE_NET_MDNS=1`). **Na mesma máquina — não prova a rede Wi-Fi** | verde | `npm run smoke:net` |
 | Toque nas telas de inventário, CPU 6× mais lenta | **91–268 ms** por ação (abrir o livro de receitas, tocar numa receita, tocar num slot; varia entre rodadas; 233 no pior ao fechar o M25, 142 ao fechar o M26, 335 ao fechar o M32); eram **~3 000 ms** com a folha de sprites como `data:` URL — no J7, 5–10 s | ≤ 600 ms | `npm run bench:ui` |
 | Mochila num T0 deitado (640×360) | **cabe sem rolar**, o ✕ à vista (M23; antes o painel ia a 410 px e o botão ficava em 354) | sem rolagem | `npm run bench:ui` |
@@ -190,25 +190,24 @@ relatos de campo estão no [histórico](15-historico.md)** — `grep` pelo marco
 | M26 | fogueira, caldeirão, lanterna, vaso, moldura de item, tronco descascado, terracota e concreto nas 16 cores — 44 blocos, todos linha de tabela | `data/cozy.ts`, `game/campfire.ts`, `game/cozy.ts`, `world/mesh/cozyshape.ts` |
 | M32 | menus, pausa e opções adaptados à tela deitada | `ui/screens/`, `scripts/ui-fit.mjs` |
 | M33 | protege a restauração, as trocas de dimensão, a fila de escritas e a importação | `main.ts`, `game/savegame.ts`, `save/`, `world/pipeline.ts` |
-| M34 ⬜ | conservar itens em trânsito e corrigir fabricação e empilhamento | `game/playersave.ts`, `game/inventory.ts`, `game/workbench.ts` |
+| M34 | restaura itens em trânsito, verifica o espaço por receita e conserva nomes, dano e encantamentos | `game/playersave.ts`, `game/inventory.ts`, `game/workbench.ts` |
 | M35 ⬜ | validar atualizações offline e diagnosticar a sala local | `public/sw.js`, `net/link.ts`, `net/savecadence.ts`, `scripts/smoke-*.mjs` |
 | M36 ⬜ | medir autosave, tratar falhas dos workers e alinhar o orçamento local | `save/db.ts`, `main.ts`, `world/pipeline.ts`, `scripts/size-report.mjs` |
 
-### M33 — Integridade dos mundos e salvamentos ✅ — 2026-12-13
+### M34 — Inventário e fabricação ✅ — 2026-12-13
 
-- O botão **Tentar de novo** repete a leitura da lista ou do mundo. A sessão só inicia o
-  jogo e instala os eventos de saída depois de restaurar os dados. Uma falha ao ler o terreno
-  devolve a coluna à fila com uma pausa de um segundo.
-- A viagem pelo portal suspende a simulação até gravar a origem e ler o destino. Se a leitura
-  falhar depois de mudar a chave, a próxima tentativa repete apenas a leitura.
-- Cada alteração de bloco recebe uma revisão. A fila de gravação mantém as colunas descarregadas
-  disponíveis até confirmar a escrita. Uma falha mantém as regiões alteradas e esquecidas do
-  mapa pendentes e impede a confirmação de sucesso.
-- Um terreno truncado só volta a ser gerado depois de copiar os bytes originais para a quarentena.
-  A importação de `.clw` exige os campos da versão e grava o mundo em uma única transação.
-- Os casos estão em `tests/m33.test.ts`, `tests/dimensionrace.test.ts` e `tests/archive.test.ts`.
-  O Chromium usa um mundo descartável para interromper uma importação na última escrita e
-  conferir as chaves em todos os armazenamentos do IndexedDB.
+- O campo opcional `PlayerSave.inTransit` guarda cópias do cursor e das entradas da bancada
+  3×3, da bigorna e da mesa de encantamento. A grade 2×2 continua nos slots antigos. Ao abrir
+  o mundo, o jogador recebe os itens na mochila. Só a sobra cai aos pés dele, depois de
+  restaurar os itens daquela dimensão. As prévias de fabricação e da bigorna ficam de fora.
+- Shift verifica o espaço antes de cada receita e para na última que cabe inteira. O livro
+  de receitas devolve uma única vez os ingredientes se o preenchimento falhar.
+- A função `sameStackKind` compara item, dano, nome e encantamentos em cliques, arraste,
+  transferência rápida, baús e funis. Encantamento ausente e valor zero são equivalentes.
+- Os 25 testes de `tests/m34.test.ts` incluem mochila cheia no Nether, saves antigos e
+  fabricação em lote. Em `scripts/smoke.mjs`, o Chromium recuperou cinco diamantes pelo
+  IndexedDB. Na segunda recarga, com a aba oculta simulada e a escrita no banco interrompida,
+  a cópia de emergência devolveu os três diamantes nomeados da bancada e os dois guardados.
 
 ### Como escrever um mod (a receita)
 
@@ -243,6 +242,7 @@ Bugs de marcos fechados corrigidos depois, desde 2026-09-27. **Os de antes (≈1
 
 | Data | Onde | O que era |
 |---|---|---|
+| 2026-12-13 | `game/workbench.ts`, `game/inventory.ts` | O livro devolvia duas vezes um ingrediente se o seguinte faltasse. Agora só esvazia a grade e preserva os metadados. Os atalhos de soltar e trocar pela barra também ignoram a prévia de fabricação. |
 | 2026-12-13 | `ui/screens/worlds.ts` | **Menu de mundos do M32.** O clique fechava o menu e perdia a seleção antes de exportar, copiar a seed ou pedir confirmação de exclusão. O botão agora passa o mundo selecionado diretamente à ação. O teste de navegador cobre as três ações e cancela a exclusão. |
 | 2026-10-20 | `main.ts`, `ui/gameflow.ts` | **"Sair do Mundo" da tela de morte não saía** (desde o M4): o botão chamava o mesmo `respawn` do "Reaparecer". Agora renasce (o save não guarda jogador morto) e grava e sai pelo mesmo caminho do *Salvar e Sair* da pausa (`GameFlow.saveAndQuit`). Achado no M32. Regressão em `tests/m32ui.test.ts`. |
 | 2026-10-20 | `ui/screens/pause.ts` | **A lista de conquistas mostrava "Consiga #logs"** (M17): o alvo por tag não passava pelo nome legível que a linha de objetivo já usava (`displayOfTarget`). Agora sai "um tronco qualquer". Achado no M32, na captura da pausa. Regressão em `tests/m32ui.test.ts`. |
@@ -266,11 +266,10 @@ Bugs de marcos fechados corrigidos depois, desde 2026-09-27. **Os de antes (≈1
 ### Estabilização · revisão de 13/12/2026
 
 Dos [19 achados da revisão](14-roadmap.md#estabilização-antes-do-m27), dez foram tratados
-no M33. Os nove restantes estão distribuídos pelos três marcos abaixo.
+no M33 e quatro no M34. Os cinco restantes estão distribuídos pelos dois marcos abaixo.
 
 | Marco | Pendência e evidência |
 |---|---|
-| M34 | No Chromium, sumiram três diamantes no cursor após recarregar. Com espaço para uma tábua, Shift entregou uma e manteve o tronco. Conferir também bancada e nomes de pilhas. |
 | M35 | Com HTTP 503 no worker, a atualização descartou o cache funcional. Dois testes de rede procuram o botão antigo. A câmera simulada passou com o seletor ajustado. A conexão ficou inconclusiva neste ambiente, com códigos sem candidatos locais. A assinatura do inventário do convidado ignora nomes. |
 | M36 | O autosave mede o mundo inteiro, a exclusão deixa cópias de emergência e o limite local de tamanho ainda é 60 KB. Medir o custo, tratar falhas dos workers e separar a abertura de mundo. |
 
@@ -303,6 +302,7 @@ As pendências anteriores seguem abaixo, com as verificações de outubro e os r
 
 | O quê | De quando | Fecha em |
 |---|---|---|
+| M34 em celular, incluindo troca de aplicativo com a bancada aberta, mochila cheia e fabricação por toque | 2026-12-13 | M22 |
 | M33 em celular de baixo desempenho, incluindo ocultar e reabrir o jogo, atravessar portais e importar um mundo grande | 2026-12-13 | M22 |
 | Domínio `craftlite.zomertech.com.br` configurado (Cloudflare e Pages) e o jogo instalando e abrindo offline lá | 2026-10-18 | M22 |
 | **O app instalado (PWA) não abre no J7 Metal** (Android 8.1): sem orientação no manifesto, a tela preta aparece e fecha. Causa não achada | 2026-09-28 | M22 |
@@ -341,12 +341,12 @@ Estão nos comentários dos módulos; os que mudam o que o jogador vê:
 
 ## 6. Próximo passo recomendado
 
-**Próximo trabalho de código — M34.** Seguir o [roadmap](14-roadmap.md#estabilização-antes-do-m27).
+**Próximo trabalho de código — M35.** Seguir o [roadmap](14-roadmap.md#estabilização-antes-do-m27).
 
-1. Reproduzir o caso dos três diamantes no cursor. Preservar os itens em trânsito ao salvar
-   e recarregar, incluindo ingredientes da bancada, bigorna e mesa de encantamento.
-2. Garantir que Shift só consuma ingredientes e entregue o resultado quando a receita inteira couber.
-3. Verificar nomes, dano e encantamentos ao juntar pilhas. Depois do M34, seguir para M35 e M36.
+1. Preservar a versão offline válida quando uma atualização falhar ao baixar arquivos essenciais.
+2. Informar quando não houver candidato local para o WebRTC e oferecer nova tentativa.
+3. Detectar mudanças de nome nas pilhas do convidado e conferir a restauração ao reconectar.
+4. Atualizar os testes de câmera e rede. A prova em dois aparelhos no mesmo Wi-Fi segue no M22.
 
 **Após a estabilização, retomar o M27** (bichos, doc 14). Cavalo com sela pelo sistema de veículos, gato, coelho,
 peixes vivos, guia e etiqueta de nome. O aceite pede o tick de 20 mobs sem regressão e as vozes

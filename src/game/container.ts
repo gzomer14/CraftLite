@@ -7,7 +7,7 @@
  * tem que encontrar o item pronto.
  */
 
-import { ITEM_BY_NAME, itemDef, maxStackOf, type ItemStack } from '../data/items';
+import { ITEM_BY_NAME, itemDef, maxStackOf, sameStackKind, type ItemStack } from '../data/items';
 import { SMELTING, SMELT_TICKS } from '../data/smelting';
 import { TAGS } from '../data/recipes';
 import { applyEnchant, createOffers, rollOffers, type EnchantOffer } from './enchanting';
@@ -106,27 +106,12 @@ export class Container {
 
   /** Guarda uma pilha inteira, com encantamento e nome (M15); devolve o que não coube. */
   giveStack(stack: ItemStack): number {
-    if (stack.name !== undefined) {
-      // Item com nome não empilha: só entra em slot vazio.
-      for (let i = 0; i < this.slots.length; i++) {
-        if (this.slots[i] !== null) continue;
-        this.slots[i] = { ...stack };
-        this.onChange?.();
-        return 0;
-      }
-      return stack.count;
-    }
-    return this.give(stack.item, stack.count, stack.damage, stack.ench ?? 0);
-  }
-
-  /** Guarda itens; devolve quanto não coube. `ench` viaja junto (ver `Inventory.give`). */
-  give(item: number, count: number, damage = 0, ench = 0): number {
+    const { item, count } = stack;
     let remaining = count;
     const max = maxStackOf(item);
     for (let i = 0; i < this.slots.length && remaining > 0; i++) {
       const slot = this.slots[i];
-      if (slot === null || slot.item !== item || slot.damage !== damage) continue;
-      if ((slot.ench ?? 0) !== ench || slot.name !== undefined) continue;
+      if (slot === null || !sameStackKind(slot, stack)) continue;
       const room = max - slot.count;
       if (room <= 0) continue;
       const moved = Math.min(room, remaining);
@@ -136,11 +121,15 @@ export class Container {
     for (let i = 0; i < this.slots.length && remaining > 0; i++) {
       if (this.slots[i] !== null) continue;
       const moved = Math.min(max, remaining);
-      this.slots[i] = { item, count: moved, damage, ench };
+      this.slots[i] = { ...stack, count: moved };
       remaining -= moved;
     }
     if (remaining !== count) this.onChange?.();
     return remaining;
+  }
+
+  give(item: number, count: number, damage = 0, ench = 0): number {
+    return this.giveStack({ item, count, damage, ench });
   }
 
   get isEmpty(): boolean {

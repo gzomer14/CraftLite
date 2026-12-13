@@ -62,9 +62,14 @@ O jogo espera a restauração antes de salvar. Portais preservam os dados de cad
 uma importação interrompida é desfeita pelo IndexedDB. Arquivos `.clw` das versões 1 a 3
 continuam abrindo.
 
-O [plano de estabilização](docs/14-roadmap.md#estabilização-antes-do-m27) segue com inventário e
-fabricação (M34), PWA e multiplayer (M35) e manutenção técnica (M36). O M22 continua em paralelo
-com os testes em aparelhos reais. O próximo marco de conteúdo continua sendo Bichos (M27).
+**Inventário e fabricação (M34, 13/12/2026).** Ao reabrir o mundo, os itens no cursor, na
+grade de criação, na bigorna e na mesa de encantamento voltam à mochila. O excedente fica
+aos pés do jogador. Shift só fabrica o que couber por inteiro e pilhas com nomes diferentes
+permanecem separadas.
+
+O [plano de estabilização](docs/14-roadmap.md#estabilização-antes-do-m27) segue com o PWA e
+o multiplayer (M35) e a manutenção técnica (M36). O M22 continua em paralelo com os testes
+em aparelhos reais. O próximo marco de conteúdo continua sendo Bichos (M27).
 
 **Roteiro de outubro (2026-10-19).** Uma avaliação geral, ao retomar o projeto, montou o roteiro
 M22–M31 no doc 14: validar em aparelho e declarar o MVP (M22), corrigir os defeitos que ela achou
@@ -222,7 +227,7 @@ sem queda de quadro; heap estável em 20 MB.
 ```bash
 npm install
 npm run dev        # servidor de desenvolvimento
-npm test           # 2557 testes (vitest)
+npm test           # 2582 testes (vitest)
 npm run build      # build de produção com typecheck
 npm run size       # relatório de tamanho; falha se estourar o orçamento
 npm run smoke      # abre o jogo num Chrome headless e joga o roteiro do doc 14 (precisa do build)
@@ -311,7 +316,7 @@ src/
     containers/             inventário, bancada, fornalha, baú, mesa de encantamento,
                             livro de receitas, criativo
 public/                     manifest, service worker, ícones do PWA
-tests/                      2557 testes, incluindo orçamento de performance e de luz
+tests/                      2582 testes, incluindo orçamento de performance e de luz
 scripts/size-report.mjs     orçamento de bundle (falha o build se estourar)
 docs/
   00-visao-geral.md         escopo, tiers de hardware, princípios

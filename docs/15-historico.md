@@ -3564,3 +3564,50 @@ assa carne em ~30 s; 16 cores de concreto custam ≤ 2 camadas. **Cumprido** (`t
 - **Na sala** (M20): a moldura e a comida da fogueira são tile entity, que não viajam. O clique do
   convidado nelas é **engolido** (`CozyBlocks.remoteTiles`) — o item fica na mão, em vez de sumir.
   O resto (vaso, caldeirão, acender e apagar) é estado de bloco e viaja como sempre.
+
+---
+
+## Acrescentado em 2026-12-13 18:05 UTC — detalhe do M32 ao fechar o M33
+
+### M32 — Interface nova ✅ — 2026-10-20
+
+Pedido: *"Estou achando todos os menus extremamente carregados […] todas as janelas no celular
+precisam de scroll […] Queria algo bonito, extremamente chamativo e intuitivo, zero dúvidas sobre
+nada"*. Proposta num canvas de desenho, aprovada; as sete regras e as três fases estão no doc 14.
+Aceite: **`npm run ui:fit`** — 25 telas em 640×360 e 844×390, nenhuma rola. **Cumprido**, e no CI.
+
+- **Tema** (`ui/theme.ts`): as cores como variáveis CSS, o ✕ de 44 px, `cl-btn` (verde, contorno
+  vermelho, neutro), `cl-tab`, ícones em SVG desenhados por código (uma tabela de caminhos), e
+  `coachOnce` — o balão de dica que some no "Entendi" e não volta (`localStorage`).
+- **Contêineres** (`ui/containers/screen.ts`, `screenparts.ts`, `screenstyle.ts`): sem rodapé nem
+  "Fechar"; o ✕ no cabeçalho, tocar fora fecha (ou solta o item do cursor), `fit()` encolhe a
+  escala local até o painel caber; armadura e criação lado a lado; o livro numa coluna à esquerda,
+  aberto pela aba "Receitas" com o número do que dá para fazer agora.
+- **Título** (`ui/screens/title.ts`): o JOGAR continua o último mundo (`menuflow.playLatest`) e diz
+  qual; sem mundo, abre a lista. **Mundos** (`worlds.ts`): cartões, ⋯ com copiar seed, exportar e
+  apagar; **criar** com dois cartões de modo e "Mais opções" (seed, dificuldade).
+- **Pausa** (`pause.ts`): CONTINUAR e Salvar e Sair à esquerda; ladrilhos à direita com uma linha
+  do que há dentro; conquistas e estatísticas abrem no lugar dos ladrilhos, com "Voltar".
+  **Morte** (`death.ts`): REAPARECER verde, e **"Sair do Mundo" agora sai** (§4).
+- **Opções** (`options.ts`, campos em `optionfields.ts`): seis abas à esquerda; interruptor no
+  lugar da caixa e segmento no lugar da lista curta (`menu.ts`, `buildFields`); "Restaurar esta
+  aba" (`SettingsStore.resetKeys`); a lista da aba rola por dentro — **desvio da regra 1**, no
+  comentário do módulo. **Criativo** (`creative.ts`): busca, Mochila e ✕ numa linha, abas com
+  ícone, só a grade rola. **Mods** e **Texturas** com o ✕ (`menuPanel(título, onClose)`).
+- **Scripts de smoke** seguem o fluxo novo (o modo é cartão, não `<select>`; "Jogar junto" no
+  lugar de "Entrar numa sala"; o JOGAR do título continua). `ui-fit.mjs` mede, em cada tela,
+  rolagem e **caixa cortada** (fora da tela é rolar sem barra); as quatro listas que rolam por
+  dentro estão nomeadas no script.
+- Custou **8,1 KB** de bundle (305,7 → 313,8 em português): o CSS das telas e os ícones. A folga
+  que o M25 abriu (50) está em **36,2** — 44,3 antes do M32.
+- **Em pé, nada** (pedido de 2026-10-20, depois do merge do PR #12): o aviso "gire o aparelho"
+  nascia só ao entrar no mundo, e título, opções e criar mundo abriam em pé, com texto cortado.
+  Agora `ScreenMode` nasce no começo do `boot`, antes da tela de carregamento, e cobre tudo com o
+  celular em pé (só toque: janela estreita no computador não conta). O primeiro toque em qualquer
+  tela já pede tela cheia e a trava de paisagem — no Android, gira sozinho. O aviso ganhou o
+  visual do M32 (um celular desenhado que deita).
+- **Fonte larga** (primeira rodada do CI, PR #12): o Chrome do CI cai na DejaVu Sans, bem mais
+  larga que a Inter da máquina de desenvolvimento e a Roboto do Android, e Opções › Vídeo e
+  Texturas passavam da borda em 640×360. Causa: a coluna `auto` da grade de `.menu-screen` crescia
+  com o conteúdo. Agora é `minmax(0,1fr)`; o segmento que não cabe desce para baixo do rótulo; a
+  tela de Texturas ficou mais enxuta. `ui-fit.mjs` diz como rodar com a DejaVu na máquina local.

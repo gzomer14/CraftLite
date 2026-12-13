@@ -9,6 +9,7 @@
 import { t, tf } from '../core/i18n';
 import { STORE_WORLDS, type SaveDatabase, type WorldMeta } from '../save/db';
 import type { SaveGameOptions } from '../game/savegame';
+import { closeOnBackdrop, menuButton, menuPanel, menuRoot, menuRow } from './screens/menu';
 import { later } from './lategate';
 import type { StorageFullDeps, StorageFullScreen } from './screens/storagefull';
 
@@ -19,19 +20,14 @@ interface Releasable { reset(): void; mouse: { exitLock(): void } }
 export interface SaveAlerts {
   options: Pick<SaveGameOptions, 'onError' | 'onCorrupt' | 'onSaved'>;
   /** Grava tudo; `false` se alguma gravação falhou no caminho. */
-  trySave(save: { saveAll(): Promise<void> }): Promise<boolean>;
+  trySave(save: { saveAll(): Promise<boolean> }): Promise<boolean>;
   /** Liga a tela de cota cheia ao save e à pausa, quando os dois existirem. */
-  connect(save: { saveAll(): Promise<void> }, flow: Pausable, controls: Releasable): void;
+  connect(save: { saveAll(): Promise<boolean> }, flow: Pausable, controls: Releasable): void;
 }
 
 export function saveAlerts(db: SaveDatabase | null, worldId: string, hud: Hudlike): SaveAlerts {
   let screen: StorageFullScreen | null = null;
-  let failed = false;
-  const trySave = async (save: { saveAll(): Promise<void> }): Promise<boolean> => {
-    failed = false;
-    await save.saveAll();
-    return !failed;
-  };
+  const trySave = (save: { saveAll(): Promise<boolean> }): Promise<boolean> => save.saveAll();
   /** A pausa de antes da tela: aberta por cima da pausa, fechar não solta o mundo. */
   let wasPaused = false;
   /** Como montar a tela; existe depois do `connect`. A tela só nasce na primeira falta de espaço. */
@@ -53,7 +49,6 @@ export function saveAlerts(db: SaveDatabase | null, worldId: string, hud: Hudlik
     trySave,
     options: {
       onError: (message, quota) => {
-        failed = true;
         if (quota && screen === null && build !== null) { firstQuota(message); return; }
         if (screen !== null && !screen.handleFailure(quota)) return;
         hud.showMessage(quota && screen !== null ? t('storefull.later') : tf('store.save_failed', message), 120);
@@ -79,4 +74,30 @@ export function saveAlerts(db: SaveDatabase | null, worldId: string, hud: Hudlik
       build = async () => new (await later()).StorageFullScreen(worldId, deps);
     },
   };
+}
+
+/** A simulação e os eventos da página só começam depois da restauração. */
+export async function restoreWorld(save: { load(): Promise<boolean> }): Promise<boolean> {
+  for (;;) {
+    try {
+      return await save.load();
+    } catch {
+      await new Promise<void>((resolve) => {
+        const root = menuRoot('load-failed');
+        const back = (): void => location.reload();
+        const { panel, body } = menuPanel(t('store.load_failed'), back);
+        const message = document.createElement('p');
+        message.textContent = t('store.load_hint');
+        const retry = menuButton(t('store.retry'), () => {
+          root.remove();
+          resolve();
+        }, 'primary');
+        body.append(message, menuRow(retry, menuButton(t('common.back'), back)));
+        closeOnBackdrop(root, back);
+        root.appendChild(panel);
+        root.hidden = false;
+        retry.focus();
+      });
+    }
+  }
 }

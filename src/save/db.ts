@@ -144,6 +144,9 @@ export function isAvailable(): boolean {
   }
 }
 
+/** Um registro de uma importação. A meta usa a chave interna do objeto. */
+export type WorldRecord = [store: string, value: unknown, key?: IDBValidKey];
+
 export class SaveDatabase {
   private db: IDBDatabase | null = null;
   private opening: Promise<IDBDatabase> | null = null;
@@ -189,7 +192,13 @@ export class SaveDatabase {
       request.onerror = () => reject(request.error ?? new Error(t('db.open_failed')));
     });
 
-    return this.opening;
+    // Compartilhar apenas a tentativa em curso. Uma rejeição persistida aqui
+    // impedia até o botão de tentar de novo de consultar o IndexedDB.
+    const attempt = this.opening;
+    void attempt.catch(() => {
+      if (this.opening === attempt) this.opening = null;
+    });
+    return attempt;
   }
 
   close(): void {
@@ -261,6 +270,31 @@ export class SaveDatabase {
       out.push({ cx: key[1], cz: key[2], data: values[i] });
     }
     return out;
+  }
+
+  /**
+   * Uma transação inclui os dados e a própria entrada na lista de mundos.
+   * O iterador é síncrono para manter a transação ativa. Se a página fechar ou
+   * faltar espaço, o IndexedDB desfaz também as colunas já enfileiradas.
+   */
+  async importRecords(records: Iterable<WorldRecord>): Promise<void> {
+    const db = await this.open();
+    const tx = db.transaction(
+      [STORE_WORLDS, STORE_CHUNKS, STORE_PLAYERS, STORE_THUMBS, STORE_SETTINGS], 'readwrite',
+    );
+    const finished = done(tx);
+    try {
+      for (const [store, value, key] of records) {
+        if (key === undefined) tx.objectStore(store).put(value);
+        else tx.objectStore(store).put(value, key);
+      }
+    } catch (error) {
+      // Uma exceção síncrona de put (ex. chave inválida) não aborta sozinha.
+      tx.abort();
+      await finished.catch(() => undefined);
+      throw error;
+    }
+    await finished;
   }
 
   /** Apaga o mundo e tudo que pertence a ele. */

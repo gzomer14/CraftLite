@@ -43,7 +43,7 @@ interface Orphan {
   storeId: string;
   cx: number;
   cz: number;
-  data: Uint8Array;
+  data: Uint8Array | ChunkColumn;
 }
 
 /**
@@ -59,33 +59,14 @@ export function isQuotaError(error: unknown): boolean {
 export class SaveManager {
   private readonly db: SaveDatabase;
   private readonly worldId: string;
-  /**
-   * Dimensão cujos chunks estão sendo gravados (M7).
-   *
-   * Jogador, meta e tile entities continuam por mundo; só o chunk tem chave por
-   * dimensão, porque só ele existe duas vezes.
-   */
   private dimension = 0;
-  /** Chunks sujos aguardando gravação, por chave. */
-  private readonly dirty = new Map<number, ChunkColumn>();
   private ticksSinceSave = 0;
-  /**
-   * Gravação em andamento, ou `null`.
-   *
-   * É a **promessa**, não um booleano: quem chama `flush` durante outra
-   * gravação precisa poder esperar por ela. Ver o comentário de `flush`.
-   */
-  private flushing: Promise<void> | null = null;
-  /**
-   * Colunas descarregadas cuja gravação falhou, por `storeId|cx|cz` (M23).
-   *
-   * `saveAndForget` tirava a coluna de `dirty` antes de gravar, e a coluna já
-   * tinha saído da memória: com a cota cheia, o que foi construído longe do
-   * jogador sumia sem volta. Agora ela espera aqui, comprimida, e vai para o
-   * disco no próximo `flush` — e quem pedir a coluna antes disso a recebe
-   * daqui, e não da seed.
-   */
+  private revision = 0;
+  private readonly dirty = new Map<number, { chunk: ChunkColumn; revision: number }>();
+  /** Descargas em curso ou à espera de nova tentativa, com a chave de origem. */
   private readonly orphans = new Map<string, Orphan>();
+  /** Uma fila para os lotes e as descargas. Uma gravação antiga nunca passa uma nova. */
+  private writes: Promise<void> = Promise.resolve();
 
   readonly stats: SaveStats = { pending: 0, lastSaveAt: 0, saving: false, lastError: null };
 
@@ -117,14 +98,13 @@ export class SaveManager {
    * chunks sujos da fila são do lado que está sendo deixado, e escrevê-los com
    * a chave nova os perderia dos dois lados.
    */
-  async setDimension(dimension: number): Promise<void> {
-    if (dimension === this.dimension) return;
-    // Duas vezes de propósito: a primeira espera a gravação que já estava em
-    // curso, a segunda leva o que foi sujado enquanto ela rodava (as colunas
-    // que o `pipeline.setDimension` acabou de descarregar, por exemplo).
-    await this.flush();
-    await this.flush();
+  async setDimension(dimension: number): Promise<boolean> {
+    if (dimension === this.dimension) return true;
+    do {
+      if (!await this.flush()) return false;
+    } while (this.dirty.size > 0 || this.orphans.size > 0);
     this.dimension = dimension;
+    return true;
   }
 
   /** Id de armazenamento dos chunks da dimensão atual. */
@@ -135,7 +115,13 @@ export class SaveManager {
   /** Marca uma coluna para gravação. Chamado por quem observa `modified`. */
   markDirty(chunk: ChunkColumn): void {
     if (!chunk.modified) return;
-    this.dirty.set(chunkKey(chunk.cx, chunk.cz), chunk);
+    const key = chunkKey(chunk.cx, chunk.cz);
+    const entry = this.dirty.get(key);
+    if (entry === undefined) this.dirty.set(key, { chunk, revision: ++this.revision });
+    else {
+      entry.chunk = chunk;
+      entry.revision = ++this.revision;
+    }
     this.stats.pending = this.dirty.size + this.orphans.size;
   }
 
@@ -148,93 +134,71 @@ export class SaveManager {
     }
   }
 
-  /**
-   * Grava tudo que está sujo, em lotes, fora do frame.
-   *
-   * Chamada concorrente **espera** a gravação em curso em vez de voltar na
-   * hora. Voltar na hora custou caro: `setDimension` faz `await this.flush()`
-   * justamente para gravar as colunas que estão saindo **com a chave antiga**,
-   * e se um autosave já estivesse rodando esse `await` não esperava nada — a
-   * dimensão virava no meio, e o lote em voo ia para o disco com a chave
-   * **nova**. Chunk do Nether gravado como chunk da superfície: ao voltar para
-   * lá, o mundo tinha uma coluna de netherrack no meio da grama (relato de
-   * campo 2026-09-13).
-   */
-  flush(): Promise<void> {
-    if (this.flushing !== null) return this.flushing;
-    if (this.dirty.size === 0 && this.orphans.size === 0) return Promise.resolve();
-    this.flushing = this.runFlush().finally(() => { this.flushing = null; });
-    return this.flushing;
-  }
-
-  private async runFlush(): Promise<void> {
-    this.stats.saving = true;
-    this.stats.lastError = null;
-    // Uma vez só, antes de qualquer `await`: a dimensão não pode mudar no meio
-    // de uma gravação, e ler a chave a cada lote deixaria isso possível.
-    const storeId = this.chunkStoreId;
-
-    try {
-      await this.retryOrphans();
-      while (this.dirty.size > 0) {
-        const batch: [number, number, Uint8Array][] = [];
-        const keys: number[] = [];
-
-        for (const [key, chunk] of this.dirty) {
-          batch.push([chunk.cx, chunk.cz, await compressChunk(chunk)]);
-          keys.push(key);
-          if (batch.length >= CHUNKS_PER_BATCH) break;
-        }
-
-        await this.db.putChunks(storeId, batch);
-        for (const key of keys) this.dirty.delete(key);
+  private enqueue(write: () => Promise<void>): Promise<boolean> {
+    const result = this.writes.then(async () => {
+      this.stats.saving = true;
+      this.stats.lastError = null;
+      try {
+        await write();
+        this.stats.lastSaveAt = Date.now();
+        return true;
+      } catch (error) {
+        this.reportError(error);
+        return false;
+      } finally {
+        this.stats.saving = false;
         this.stats.pending = this.dirty.size + this.orphans.size;
-
-        // Devolve o controle ao navegador entre lotes.
-        if (this.dirty.size > 0) await idle();
       }
-      this.stats.lastSaveAt = Date.now();
-    } catch (error) {
-      this.reportError(error);
-    } finally {
-      this.stats.saving = false;
-    }
+    });
+    this.writes = result.then(() => undefined);
+    return result;
   }
 
-  /**
-   * Grava uma coluna que está sendo descarregada e já era modificada.
-   *
-   * A chave é capturada **antes** do `await` de compressão, pela mesma razão do
-   * `flush`: quem descarrega é o `pipeline.setDimension`, e a dimensão vira
-   * logo depois. Depender da ordem de avaliação dos argumentos para isso dar
-   * certo seria correto por acidente.
-   */
+  /** Inclui as descargas anteriores e preserva edições feitas durante o lote. */
+  flush(): Promise<boolean> {
+    return this.enqueue(async () => {
+      const storeId = this.chunkStoreId;
+      for (const [key, orphan] of [...this.orphans]) await this.writeOrphan(key, orphan);
+      // Limita a passagem aos pedidos existentes. Um bloco que muda todo tick
+      // não pode impedir o salvamento do jogador e dos baús.
+      const keys = Array.from(this.dirty.keys());
+      for (let i = 0; i < keys.length; i += CHUNKS_PER_BATCH) {
+        const batch: [number, number, Uint8Array][] = [];
+        const revisions: [number, number][] = [];
+        for (const key of keys.slice(i, i + CHUNKS_PER_BATCH)) {
+          const entry = this.dirty.get(key);
+          if (entry === undefined) continue; // a coluna foi descarregada
+          const { chunk, revision } = entry;
+          revisions.push([key, revision]);
+          batch.push([chunk.cx, chunk.cz, await compressChunk(chunk)]);
+        }
+        if (batch.length > 0) await this.db.putChunks(storeId, batch);
+        for (const [key, revision] of revisions) {
+          if (this.dirty.get(key)?.revision === revision) this.dirty.delete(key);
+        }
+        if (i + CHUNKS_PER_BATCH < keys.length) await idle();
+      }
+    });
+  }
+
+  /** Publica a coluna antes do primeiro await, inclusive durante a compressão. */
   async saveAndForget(chunk: ChunkColumn): Promise<void> {
     if (!chunk.modified) return;
-    this.dirty.delete(chunkKey(chunk.cx, chunk.cz));
     const storeId = this.chunkStoreId;
-    let data: Uint8Array;
-    try {
-      data = await compressChunk(chunk);
-    } catch (error) {
-      this.reportError(error);
-      return;
-    }
-    try {
-      await this.db.putChunks(storeId, [[chunk.cx, chunk.cz, data]]);
-    } catch (error) {
-      this.orphans.set(orphanKey(storeId, chunk.cx, chunk.cz), { storeId, cx: chunk.cx, cz: chunk.cz, data });
-      this.stats.pending = this.dirty.size + this.orphans.size;
-      this.reportError(error);
-    }
+    const { cx, cz } = chunk;
+    const key = orphanKey(storeId, cx, cz);
+    this.dirty.delete(chunkKey(cx, cz));
+    const orphan = { storeId, cx, cz, data: chunk };
+    this.orphans.set(key, orphan);
+    this.stats.pending = this.dirty.size + this.orphans.size;
+    await this.enqueue(() => this.writeOrphan(key, orphan));
   }
 
-  /** Tenta de novo as colunas órfãs; a que gravar sai da fila. */
-  private async retryOrphans(): Promise<void> {
-    for (const [key, orphan] of this.orphans) {
-      await this.db.putChunks(orphan.storeId, [[orphan.cx, orphan.cz, orphan.data]]);
-      this.orphans.delete(key);
-    }
+  private async writeOrphan(key: string, orphan: Orphan): Promise<void> {
+    if (this.orphans.get(key) !== orphan) return;
+    if (orphan.data instanceof ChunkColumn) orphan.data = await compressChunk(orphan.data);
+    await this.db.putChunks(orphan.storeId, [[orphan.cx, orphan.cz, orphan.data]]);
+    if (this.orphans.get(key) === orphan) this.orphans.delete(key);
   }
 
   /** Colunas descarregadas esperando nova tentativa de gravação. */
@@ -259,25 +223,23 @@ export class SaveManager {
     const storeId = this.chunkStoreId;
     const key = orphanKey(storeId, cx, cz);
     const orphan = this.orphans.get(key);
-    let data: Uint8Array | undefined;
     if (orphan !== undefined) {
-      data = orphan.data;
-    } else {
-      try {
-        data = await this.db.getChunk(storeId, cx, cz);
-      } catch {
-        // Banco indisponível: a seed é o que dá para mostrar.
-        return null;
-      }
-    }
-    if (data === undefined) return null;
-    try {
-      const chunk = await decompressChunk(data);
-      chunk.modified = true; // veio do disco: continua sendo responsabilidade do save
-      if (orphan !== undefined) {
+      const chunk = orphan.data instanceof ChunkColumn
+        ? orphan.data : await decompressChunk(orphan.data);
+      chunk.modified = true;
+      if (this.orphans.get(key) === orphan && storeId === this.chunkStoreId) {
         this.orphans.delete(key);
         this.markDirty(chunk);
       }
+      return chunk;
+    }
+    // Erro do banco não significa coluna ausente. O pipeline deve repetir a leitura.
+    const data = await this.db.getChunk(storeId, cx, cz);
+    if (data === undefined) return null;
+    try {
+      const chunk = await decompressChunk(data);
+      if (chunk.cx !== cx || chunk.cz !== cz) throw new Error('Coordenadas inválidas.');
+      chunk.modified = true;
       return chunk;
     } catch {
       await this.quarantine(storeId, cx, cz, data);
@@ -294,11 +256,8 @@ export class SaveManager {
    * depois, e o mundo segue.
    */
   private async quarantine(storeId: string, cx: number, cz: number, data: Uint8Array): Promise<void> {
-    try {
-      await this.db.put(STORE_SETTINGS, data, quarantineKey(storeId, cx, cz));
-    } catch {
-      // Sem espaço nem para isso: o aviso abaixo ainda vale.
-    }
+    // Só liberar a geração quando a cópia estiver a salvo.
+    await this.db.put(STORE_SETTINGS, data, quarantineKey(storeId, cx, cz));
     this.onCorrupt?.(cx, cz);
   }
 
@@ -309,7 +268,9 @@ export class SaveManager {
   async loadChunkData(dimension: number, cx: number, cz: number): Promise<Uint8Array | undefined> {
     const storeId = dimensionIdFor(this.worldId, dimension);
     const orphan = this.orphans.get(orphanKey(storeId, cx, cz));
-    if (orphan !== undefined) return orphan.data;
+    if (orphan !== undefined) {
+      return orphan.data instanceof ChunkColumn ? compressChunk(orphan.data) : orphan.data;
+    }
     try {
       return await this.db.getChunk(storeId, cx, cz);
     } catch {
@@ -352,7 +313,12 @@ export class SaveManager {
 
   async savePlayer(player: PlayerSave): Promise<void> {
     await this.db.put(STORE_PLAYERS, player, playerKeyFor(this.worldId, player.playerId));
-    this.writeEmergency(player);
+    // A aba pode ter sido ocultada durante a gravação deste lote. Não
+    // substituir uma posição mais recente pela foto do início do autosave.
+    const latest = this.readEmergency(player.playerId);
+    if (player.savedAt === undefined || (latest?.savedAt ?? 0) < player.savedAt) {
+      this.writeEmergency(player);
+    }
   }
 
   /**
@@ -462,7 +428,7 @@ export class SaveManager {
    */
   writeEmergency(player: PlayerSave): void {
     try {
-      player.savedAt = Date.now();
+      player.savedAt ??= Date.now();
       localStorage.setItem(
         LOCAL_KEY_PREFIX + this.worldId + '.' + player.playerId,
         JSON.stringify(player),
@@ -507,9 +473,9 @@ function chunkKey(cx: number, cz: number): number {
 /** `requestIdleCallback` com fallback — Safari antigo não tem. */
 function idle(): Promise<void> {
   return new Promise<void>((resolve) => {
-    const ric = (globalThis as { requestIdleCallback?: (cb: () => void) => number })
+    const ric = (globalThis as { requestIdleCallback?: (cb: () => void, options: { timeout: number }) => number })
       .requestIdleCallback;
-    if (ric !== undefined) ric(() => resolve());
+    if (ric !== undefined) ric(() => resolve(), { timeout: 250 });
     else setTimeout(resolve, 0);
   });
 }

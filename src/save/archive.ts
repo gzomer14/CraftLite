@@ -36,8 +36,8 @@ import { t, tf } from '../core/i18n';
 import { regionKey, regionOfKey } from '../game/worldmap';
 import { ByteReader, ByteWriter } from './serialize';
 import {
-  DIMENSION_COUNT, STORE_PLAYERS, STORE_SETTINGS, STORE_WORLDS, dimensionIdFor, newWorldId,
-  type PlayerSave, type SaveDatabase, type WorldMeta,
+  DIMENSION_COUNT, STORE_CHUNKS, STORE_THUMBS, STORE_PLAYERS, STORE_SETTINGS, STORE_WORLDS, dimensionIdFor, newWorldId,
+  type PlayerSave, type SaveDatabase, type WorldMeta, type WorldRecord,
 } from './db';
 
 /** Assinatura do arquivo. Nove bytes, legíveis num editor hexadecimal. */
@@ -145,25 +145,40 @@ export function packArchive(archive: WorldArchive): Uint8Array {
 }
 
 export function unpackArchive(data: Uint8Array): WorldArchive {
+  try {
+    return readArchive(data);
+  } catch (error) {
+    if (error instanceof ArchiveError) throw error;
+    throw new ArchiveError(t(error instanceof RangeError ? 'archive.truncated' : 'archive.corrupt'));
+  }
+}
+
+function readArchive(data: Uint8Array): WorldArchive {
   if (data.length < MAGIC.length + 1) throw new ArchiveError(t('archive.short'));
   const reader = new ByteReader(data);
   if (decoder.decode(reader.bytes(MAGIC.length)) !== MAGIC) {
     throw new ArchiveError(t('archive.not_world'));
   }
   const version = reader.u8();
+  if (version === 0) throw new ArchiveError(t('archive.corrupt'));
   if (version > ARCHIVE_VERSION) {
     throw new ArchiveError(tf('archive.version', version, ARCHIVE_VERSION));
   }
 
   const meta = readJson<WorldMeta>(reader);
   const players = readJson<PlayerSave[]>(reader);
+  if (typeof meta?.name !== 'string' || !Array.isArray(players)) throw new ArchiveError(t('archive.corrupt'));
   const dimensions: ArchiveDimension[] = [];
 
   const dimCount = reader.varint();
   for (let d = 0; d < dimCount; d++) {
     const dimension = reader.varint();
+    if (dimension >= DIMENSION_COUNT || dimensions.some((d) => d.dimension === dimension)) {
+      throw new ArchiveError(t('archive.corrupt'));
+    }
     const tiles = readJson<unknown[]>(reader);
     const vehicles = readJson<unknown[]>(reader);
+    if (!Array.isArray(tiles) || !Array.isArray(vehicles)) throw new ArchiveError(t('archive.corrupt'));
     const chunks: ArchiveChunk[] = [];
     const chunkCount = reader.varint();
     for (let c = 0; c < chunkCount; c++) {
@@ -183,13 +198,16 @@ export function unpackArchive(data: Uint8Array): WorldArchive {
    * arquivo v1 — que acaba exatamente aqui — estourar em "truncado".
    */
   const archive: WorldArchive = { version, meta, players, dimensions };
-  if (version < VERSION_WITH_THUMBNAIL || reader.remaining === 0) return archive;
+  if (version < VERSION_WITH_THUMBNAIL) return archive;
   const thumbLength = reader.varint();
   if (thumbLength > reader.remaining) throw new ArchiveError(t('archive.truncated'));
   if (thumbLength > 0) archive.thumbnail = reader.bytes(thumbLength).slice();
 
-  if (version < VERSION_WITH_JOURNAL || reader.remaining === 0) return archive;
+  if (version < VERSION_WITH_JOURNAL) return archive;
   archive.items = readJson<ArchiveItems[]>(reader);
+  if (!Array.isArray(archive.items) || archive.items.some((floor) =>
+    !Number.isInteger(floor.dimension) || floor.dimension < 0 || floor.dimension >= DIMENSION_COUNT
+    || !Array.isArray(floor.items))) throw new ArchiveError(t('archive.corrupt'));
   const regions: ArchiveMapRegion[] = [];
   const regionCount = reader.varint();
   for (let r = 0; r < regionCount; r++) {
@@ -282,38 +300,35 @@ export async function importWorld(db: SaveDatabase, data: Uint8Array): Promise<W
     lastPlayed: Date.now(),
   };
 
+  await db.importRecords(recordsFor(archive, meta));
+  return meta;
+}
+
+/** Monta as chaves com o id novo, sem duplicar os bytes do arquivo. */
+function* recordsFor(archive: WorldArchive, meta: WorldMeta): Generator<WorldRecord> {
   for (const dim of archive.dimensions) {
     const id = dimensionIdFor(meta.id, dim.dimension);
-    if (dim.chunks.length > 0) {
-      await db.putChunks(id, dim.chunks.map((c) => [c.cx, c.cz, c.data] as [number, number, Uint8Array]));
-    }
-    if (dim.tiles.length > 0) await db.put(STORE_SETTINGS, dim.tiles, `${id}.tiles`);
-    if (dim.vehicles.length > 0) await db.put(STORE_SETTINGS, dim.vehicles, `${id}.vehicles`);
+    for (const c of dim.chunks) yield [STORE_CHUNKS, c.data, [id, c.cx, c.cz]];
+    if (dim.tiles.length > 0) yield [STORE_SETTINGS, dim.tiles, `${id}.tiles`];
+    if (dim.vehicles.length > 0) yield [STORE_SETTINGS, dim.vehicles, `${id}.vehicles`];
   }
-
   for (const floor of archive.items ?? []) {
-    await db.put(STORE_SETTINGS, floor.items, `${dimensionIdFor(meta.id, floor.dimension)}.items`);
+    yield [STORE_SETTINGS, floor.items, `${dimensionIdFor(meta.id, floor.dimension)}.items`];
   }
   if (archive.map !== undefined && archive.map.length > 0) {
     const index: number[] = [];
     for (const region of archive.map) {
       const key = regionKey(region.rx, region.rz);
-      await db.put(STORE_SETTINGS, region.data, `${meta.id}.map.${key}`);
+      yield [STORE_SETTINGS, region.data, `${meta.id}.map.${key}`];
       index.push(key);
     }
-    await db.put(STORE_SETTINGS, index, `${meta.id}.map`);
+    yield [STORE_SETTINGS, index, `${meta.id}.map`];
   }
-
   for (const player of archive.players) {
-    await db.put(STORE_PLAYERS, { ...player, worldId: meta.id }, [meta.id, player.playerId]);
+    yield [STORE_PLAYERS, { ...player, worldId: meta.id }, [meta.id, player.playerId]];
   }
-  // A miniatura viaja junto: sem ela, o mundo importado abriria a lista com o
-  // quadro vazio até o jogador entrar nele e salvar uma vez.
-  if (archive.thumbnail !== undefined && archive.thumbnail.length > 0) {
-    await db.saveThumbnail(meta.id, archive.thumbnail);
-  }
-  await db.put(STORE_WORLDS, meta);
-  return meta;
+  if (archive.thumbnail?.length) yield [STORE_THUMBS, archive.thumbnail, meta.id];
+  yield [STORE_WORLDS, meta];
 }
 
 /** `Casa` → `Casa (2)` quando já existe. Determinístico e sem surpresa. */

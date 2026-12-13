@@ -12,7 +12,7 @@ export interface LifecycleDeps {
   /** Solta teclas e botões presos: perder o foco não pode deixar o jogador andando. */
   resetInput(): void;
   audio: { suspend(): void; resume(): void };
-  save: { writeEmergency(): void; saveAll(): Promise<void> } | null;
+  save: { writeEmergency(): void; saveAll(): Promise<boolean> } | null;
 }
 
 export function attachLifecycle(d: LifecycleDeps): void {

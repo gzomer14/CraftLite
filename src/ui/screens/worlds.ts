@@ -16,7 +16,7 @@
  * grandes e a seed e a dificuldade guardadas em "Mais opções".
  */
 
-import { menuRoot, messageOf, textField } from './menu';
+import { menuButton, menuRoot, messageOf, textField } from './menu';
 import { closeButton, icon } from '../theme';
 import type { WorldMeta } from '../../save/db';
 import { seedCode } from '../../core/seedcode';
@@ -133,8 +133,17 @@ export class WorldsScreen {
     try {
       this.worlds = await this.callbacks.list();
     } catch {
-      this.worlds = [];
+      // Não confundir um banco indisponível com a primeira visita.
+      this.cards.textContent = '';
+      this.setStatus(t('store.list_failed'));
+      const retry = menuButton(t('store.retry'), () => {
+        retry.disabled = true;
+        void this.refresh();
+      }, 'primary');
+      this.cards.appendChild(retry);
+      return;
     }
+    if (this.status.textContent === t('store.list_failed')) this.setStatus('');
     this.worlds.sort((a, b) => b.lastPlayed - a.lastPlayed);
     this.renderCards();
   }
@@ -239,21 +248,25 @@ export class WorldsScreen {
     menu.className = 'world-menu';
     menu.hidden = true;
     menu.setAttribute('role', 'menu');
-    const item = (label: string, iconName: string, color: string, run: () => void): HTMLButtonElement => {
+    const item = (label: string, iconName: string, color: string, run: (world: WorldMeta) => void): HTMLButtonElement => {
       const button = document.createElement('button');
       button.type = 'button';
       button.setAttribute('role', 'menuitem');
       const text = document.createElement('span');
       text.textContent = label;
       button.append(icon(iconName, color, 18), text);
-      button.addEventListener('click', () => { this.closeMenu(); run(); });
+      button.addEventListener('click', () => {
+        const world = this.menuFor;
+        this.closeMenu();
+        if (world !== null) run(world);
+      });
       return button;
     };
-    menu.appendChild(item(t('worlds.share_seed'), 'copy', '#9be38b', () => void this.shareMenuWorld()));
+    menu.appendChild(item(t('worlds.share_seed'), 'copy', '#9be38b', (world) => void this.shareMenuWorld(world)));
     if (this.callbacks.exportWorld !== undefined) {
-      menu.appendChild(item(t('worlds.export'), 'download', '#7fc8ff', () => void this.exportMenuWorld()));
+      menu.appendChild(item(t('worlds.export'), 'download', '#7fc8ff', (world) => void this.exportMenuWorld(world)));
     }
-    const remove = item(`${t('worlds.delete')}…`, 'trash', '#ff8a8d', () => void this.deleteMenuWorld());
+    const remove = item(`${t('worlds.delete')}…`, 'trash', '#ff8a8d', (world) => void this.deleteMenuWorld(world));
     remove.classList.add('danger');
     menu.appendChild(remove);
     return menu;
@@ -281,9 +294,8 @@ export class WorldsScreen {
     this.status.hidden = text === '';
   }
 
-  private async exportMenuWorld(): Promise<void> {
-    const world = this.menuForOrLast();
-    if (world === undefined || this.callbacks.exportWorld === undefined) return;
+  private async exportMenuWorld(world: WorldMeta): Promise<void> {
+    if (this.callbacks.exportWorld === undefined) return;
     this.setStatus(t('worlds.packing'));
     try {
       await this.callbacks.exportWorld(world);
@@ -313,9 +325,7 @@ export class WorldsScreen {
    * campo de seed do outro lado aceita de volta. Ele aparece escrito na hora,
    * porque a área de transferência pode ficar pendurada numa permissão.
    */
-  private async shareMenuWorld(): Promise<void> {
-    const world = this.menuForOrLast();
-    if (world === undefined) return;
+  private async shareMenuWorld(world: WorldMeta): Promise<void> {
     const code = seedCode(world.seedHash);
     this.setStatus(tf('worlds.seed_shown', code));
     try {
@@ -326,20 +336,11 @@ export class WorldsScreen {
     }
   }
 
-  private async deleteMenuWorld(): Promise<void> {
-    const world = this.menuForOrLast();
-    if (world === undefined) return;
+  private async deleteMenuWorld(world: WorldMeta): Promise<void> {
     // Única ação irreversível do jogo: pede confirmação.
     if (!confirm(tf('worlds.confirm_delete', world.name))) return;
     await this.callbacks.remove(world);
     await this.refresh();
-  }
-
-  /** O mundo do ⋯ — guardado antes de `closeMenu` limpar a referência. */
-  private lastMenuWorld: WorldMeta | undefined;
-  private menuForOrLast(): WorldMeta | undefined {
-    if (this.menuFor !== null) this.lastMenuWorld = this.menuFor;
-    return this.lastMenuWorld;
   }
 
   // --- criar mundo ----------------------------------------------------------------

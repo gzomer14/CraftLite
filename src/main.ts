@@ -78,7 +78,7 @@ import { ObjectiveLine } from './ui/objectiveline';
 import { attachBlockFeedback } from './ui/blockfeedback';
 import { giveStartingKit } from './game/startingkit';
 import { warnStorage } from './save/storagewarning';
-import { saveAlerts } from './ui/savealerts';
+import { restoreWorld, saveAlerts } from './ui/savealerts';
 import { buildMapPalette } from './render/mapcolors';
 import { attachPadNotice } from './ui/padnotice';
 import { restorePlayer } from './game/playersave';
@@ -284,15 +284,7 @@ async function boot(): Promise<void> {
 
   const session = new Session(world, player, {
     onDimensionChange: (dimension) => {
-      /*
-       * Trocar de dimensão é uma troca de mundo inteira: o pipeline descarrega
-       * tudo e recomeça, o save passa a gravar com a chave da dimensão nova, e
-       * o céu muda de tabela. A ordem importa — `pipeline.setDimension` dispara
-       * `onChunkUnloaded` para cada coluna, e o save precisa gravá-las ainda
-       * com a chave **antiga**.
-       */
-      // `world.dimension` é escrito pela própria `Session`, **depois** deste
-      // evento: quem ouve ainda precisa ver a dimensão que está sendo deixada.
+      // Descarregar as colunas ainda com a chave da dimensão de origem.
       pipeline.setDimension(dimension);
       save?.switchDimension(dimension);
       renderer.setDimension(dimension);
@@ -382,15 +374,10 @@ async function boot(): Promise<void> {
 
   let restored = false;
   if (save !== null) {
+    restored = await restoreWorld(save);
     save.attach();
     pipeline.loadSaved = (cx, cz) => save.loadChunk(cx, cz);
-    try {
-      restored = await save.load();
-    } catch {
-      // Save corrompido ou banco indisponível: começa um mundo novo em vez de
-      // travar na tela preta.
-      restored = false;
-    }
+    pipeline.onReadError = () => hud.showMessage(t('store.read_retry'), 100);
   }
 
   if (remote !== undefined) {
@@ -550,6 +537,10 @@ async function boot(): Promise<void> {
       }
 
       if (flow.worldStopped) return;
+      if (save?.blocked) {
+        if (loop.stats.tick % 20 === 0) save.retrySwitch();
+        return;
+      }
 
       if (!spawned) {
         spawned = trySpawn(world, player, restored);
@@ -573,6 +564,7 @@ async function boot(): Promise<void> {
       }
 
       session.tick();
+      if (save?.blocked) return;
       mapScreen.tick();
 
       // Com uma tela de contêiner aberta o mundo continua rodando, mas o

@@ -55,6 +55,9 @@ export class ChunkPipeline {
   /** Dimensão que os pedidos de geração carregam (`DIM_*`). */
   dimension = DIM_OVERWORLD;
 
+  private readEpoch = 0;
+  private retryReadsAt = 0;
+  onReadError: (() => void) | null = null;
   private readonly genQueue: PendingJob[] = [];
   private readonly meshQueue: PendingJob[] = [];
   private readonly queuedKeys = new Set<number>();
@@ -155,6 +158,8 @@ export class ChunkPipeline {
     const count = this.world.takeAllChunks(taken);
     for (let i = 0; i < count; i++) this.onChunkUnloaded?.(taken[i]);
 
+    this.readEpoch++;
+    this.retryReadsAt = 0;
     this.genQueue.length = 0;
     this.meshQueue.length = 0;
     this.queuedKeys.clear();
@@ -345,7 +350,8 @@ export class ChunkPipeline {
     }
     for (let i = 0; i < deferred.length; i++) this.meshQueue.push(deferred[i]);
     deferred.length = 0;
-    while (busy < this.maxInFlight && this.genQueue.length > 0) {
+    const canRead = this.retryReadsAt === 0 || performance.now() >= this.retryReadsAt;
+    while (canRead && busy < this.maxInFlight && this.genQueue.length > 0) {
       const job = this.genQueue.shift() as PendingJob;
       this.dispatchGen(job);
       busy++;
@@ -381,17 +387,27 @@ export class ChunkPipeline {
      * netherrack no meio da grama, permanente (relato de campo 2026-09-13).
      */
     const dim = this.dimension;
+    const epoch = this.readEpoch;
     void this.loadSaved(job.cx, job.cz).then((saved) => {
-      if (dim !== this.dimension) return;
+      if (epoch !== this.readEpoch) return;
       if (saved === null) {
         this.send({ type: 'gen', cx: job.cx, cz: job.cz, dim });
         return;
       }
       this.generating.delete(key);
       this.acceptChunk(saved);
-    }).catch(() => {
-      if (dim !== this.dimension) return;
-      this.send({ type: 'gen', cx: job.cx, cz: job.cz, dim });
+    }, () => {
+      if (epoch !== this.readEpoch) return;
+      // Banco indisponível não é coluna ausente. Preserva a prioridade do
+      // pedido e evita saturar o banco com tentativas a cada quadro.
+      this.generating.delete(key);
+      this.queuedKeys.add(key);
+      this.genQueue.unshift(job);
+      const now = performance.now();
+      if (now >= this.retryReadsAt) {
+        this.retryReadsAt = now + 1000;
+        this.onReadError?.();
+      }
     });
   }
 
@@ -607,6 +623,7 @@ export class ChunkPipeline {
   }
 
   dispose(): void {
+    this.readEpoch++;
     for (const worker of this.pool) worker.terminate();
     this.pool.length = 0;
   }

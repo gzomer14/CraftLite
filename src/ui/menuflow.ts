@@ -132,7 +132,7 @@ export class MenuFlow {
    */
   private async playLatest(): Promise<void> {
     let worlds: WorldMeta[] = [];
-    try { worlds = await this.listWorlds(); } catch { /* sem banco: lista vazia */ }
+    try { worlds = await this.listWorlds(); } catch { /* a lista oferece nova tentativa */ }
     const latest = latestOf(worlds);
     if (latest === null) {
       this.title.hide();
@@ -249,11 +249,7 @@ export class MenuFlow {
 
   private async listWorlds(): Promise<WorldMeta[]> {
     if (this.db === null) return this.transient;
-    try {
-      return await this.db.getAll<WorldMeta>(STORE_WORLDS);
-    } catch {
-      return this.transient;
-    }
+    return this.db.getAll<WorldMeta>(STORE_WORLDS);
   }
 
   private async createWorld(

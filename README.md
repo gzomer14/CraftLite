@@ -57,10 +57,14 @@ Na terceira volta, a sala passou a seguir o anfitrião entre dimensões: ele atr
 todos vão junto. O anfitrião mantém o mundo rodando em volta de cada convidado, e o boneco mostra
 o item na mão.
 
-**Próximas etapas (13/12/2026).** O [plano de estabilização](docs/14-roadmap.md#estabilização-antes-do-m27)
-começa pela integridade dos mundos e salvamentos (M33). Depois vêm inventário e fabricação (M34),
-estabilidade do PWA e multiplayer (M35) e otimização e manutenção técnica (M36). O M22 segue em
-paralelo com os testes em aparelhos reais. O próximo marco de conteúdo continua sendo Bichos (M27).
+**Integridade dos mundos (M33, 13/12/2026).** Se a leitura falhar, use **Tentar de novo**.
+O jogo espera a restauração antes de salvar. Portais preservam os dados de cada dimensão e
+uma importação interrompida é desfeita pelo IndexedDB. Arquivos `.clw` das versões 1 a 3
+continuam abrindo.
+
+O [plano de estabilização](docs/14-roadmap.md#estabilização-antes-do-m27) segue com inventário e
+fabricação (M34), PWA e multiplayer (M35) e manutenção técnica (M36). O M22 continua em paralelo
+com os testes em aparelhos reais. O próximo marco de conteúdo continua sendo Bichos (M27).
 
 **Roteiro de outubro (2026-10-19).** Uma avaliação geral, ao retomar o projeto, montou o roteiro
 M22–M31 no doc 14: validar em aparelho e declarar o MVP (M22), corrigir os defeitos que ela achou
@@ -82,7 +86,7 @@ concreto nas dezesseis cores.
 parte, janelas que rolavam no celular —, todas as telas foram refeitas num visual só (azul-noite,
 verde e dourado): nenhuma rola num celular deitado, o ✕ e o toque fora fecham, cada tela tem uma
 ação principal verde, todo botão tem ícone e palavra. O JOGAR do título continua o último mundo,
-a pausa virou ladrilhos e as opções, abas. Um teste (`npm run ui:fit`) abre as 25 telas em
+a pausa virou ladrilhos e as opções, abas. Um teste (`npm run ui:fit`) abre as 27 telas em
 640×360 e 844×390 e falha se alguma rolar. Com o celular em pé, o jogo não abre: um aviso pede
 para girar o aparelho desde o carregamento.
 
@@ -218,7 +222,7 @@ sem queda de quadro; heap estável em 20 MB.
 ```bash
 npm install
 npm run dev        # servidor de desenvolvimento
-npm test           # 2539 testes (vitest)
+npm test           # 2557 testes (vitest)
 npm run build      # build de produção com typecheck
 npm run size       # relatório de tamanho; falha se estourar o orçamento
 npm run smoke      # abre o jogo num Chrome headless e joga o roteiro do doc 14 (precisa do build)
@@ -227,7 +231,7 @@ npm run smoke:net  # dois Chrome se ligam pela página de prova de rede (rede.ht
 npm run smoke:room # dois Chrome jogam juntos: sala, blocos, nome, chat, baú, mobs, Nether, convidado salvo no anfitrião
 npm run smoke:camera # o leitor de QR próprio lê o QR da sala por uma webcam falsa
 npm run bench:ui   # toque nas telas de inventário com a CPU 6× mais lenta (orçamento de 600 ms)
-npm run ui:fit     # abre as 25 telas em 640×360 e 844×390 e falha se alguma rolar (M32)
+npm run ui:fit     # abre as 27 telas em 640×360 e 844×390 e falha se alguma rolar (M32)
 npm run icons      # regenera os ícones do PWA
 ```
 
@@ -307,7 +311,7 @@ src/
     containers/             inventário, bancada, fornalha, baú, mesa de encantamento,
                             livro de receitas, criativo
 public/                     manifest, service worker, ícones do PWA
-tests/                      2539 testes, incluindo orçamento de performance e de luz
+tests/                      2557 testes, incluindo orçamento de performance e de luz
 scripts/size-report.mjs     orçamento de bundle (falha o build se estourar)
 docs/
   00-visao-geral.md         escopo, tiers de hardware, princípios

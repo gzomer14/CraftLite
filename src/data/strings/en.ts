@@ -596,6 +596,12 @@ export const EN: Readonly<Record<StringKey, string>> = {
   'objective.level': 'reach experience level {0}',
   'objective.new': 'do something new',
   // save
+  'store.list_failed': 'Could not load the list of worlds.',
+  'store.load_failed': 'Could not open the world',
+  'store.load_hint': 'Loading was interrupted. The game will only save once the world data has loaded.',
+  'store.retry': 'Try again',
+  'store.read_retry': 'Could not read terrain. Retrying…',
+  'store.stay': 'Save failed. Try again before leaving.',
   'store.save_failed': 'Save failed: {0}',
   // cota cheia e coluna corrompida (M23, doc 11 §4)
   'store.corrupt': 'Part of the world at ({0}, {1}) would not open and was generated again. The original was kept.',

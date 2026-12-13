@@ -62,6 +62,12 @@ export interface ContainerRecord {
   cook?: number[];
 }
 
+interface DimensionState {
+  tiles: TileRecord[];
+  vehicles: readonly VehicleRecord[];
+  items: readonly (number | string)[];
+}
+
 export interface SaveGameOptions {
   /**
    * Chamado quando a gravação falha, para a UI avisar. `quota` diz se foi falta
@@ -89,13 +95,16 @@ export class SaveGame {
   private readonly meta: WorldMeta;
   private readonly options: SaveGameOptions;
   private unsubscribe: (() => void) | null = null;
-  /**
-   * Troca de dimensão em andamento, ou `null`.
-   *
-   * Ver `loadChunk`: enquanto ela não termina, o save ainda responde com a
-   * chave da dimensão **antiga**.
-   */
-  private switching: Promise<void> | null = null;
+  private restoring = false;
+  private lastSnapshotAt = 0;
+  private saving: Promise<boolean> = Promise.resolve(true);
+  private switching: Promise<boolean> | null = null;
+  /** A origem só pode ser descartada depois de persistida. */
+  private transition: { to: number; origin: DimensionState | null } | null = null;
+
+  get blocked(): boolean {
+    return this.restoring || this.transition !== null;
+  }
 
   constructor(
     manager: SaveManager, session: Session, player: Player, meta: WorldMeta,
@@ -122,7 +131,7 @@ export class SaveGame {
    */
   attach(): void {
     this.unsubscribe = this.session.world.onBlockChange((change) => {
-      if (change.source === 'gen') return;
+      if (change.source === 'gen' || this.blocked) return;
       const chunk = this.session.world.getChunk(change.x >> 4, change.z >> 4);
       if (chunk !== undefined) this.manager.markDirty(chunk);
     });
@@ -134,39 +143,44 @@ export class SaveGame {
   }
 
   /**
-   * Chunk pedido pelo pipeline: devolve o do disco (se foi modificado alguma
-   * vez) ou `null` para o worker gerar da seed.
-   */
-  /**
-   * Troca a dimensão do save (M7).
-   *
-   * **Síncrono no que importa:** o instantâneo de baús e veículos é tirado
-   * agora, antes de a `Session` limpar a lista, e só a gravação é adiada. Pela
-   * mesma razão a ordem é sagrada — gravar com a chave antiga, virar a chave,
-   * carregar com a nova.
+   * O evento é síncrono e vem antes de a sessão limpar a origem. Enquanto a
+   * transição estiver pendente não há simulação, geração nem save do destino.
+   * Na restauração inicial já lemos a dimensão certa, sem regravar a origem.
    */
   switchDimension(dimension: number): void {
-    const tiles = this.tileRecords();
-    const vehicles = this.session.vehicles.snapshot();
-    const items = this.session.items.snapshot();
-    this.switching = this.finishSwitch(dimension, tiles, vehicles, items)
-      .finally(() => { this.switching = null; });
+    if (this.blocked) return;
+    this.transition = { to: dimension, origin: this.dimensionState() };
+    void this.resumeSwitch();
   }
 
-  private async finishSwitch(
-    dimension: number, tiles: readonly TileRecord[], vehicles: readonly VehicleRecord[],
-    items: readonly (number | string)[],
-  ): Promise<void> {
-    try {
-      await this.manager.saveTiles(tiles);
-      await this.manager.saveVehicles(vehicles);
-      await this.manager.saveItems(items);
-      // Isto grava os chunks pendentes — ainda com a chave antiga — e vira.
-      await this.manager.setDimension(dimension);
-      await this.loadDimensionState();
-    } catch (error) {
-      this.reportError(error);
-    }
+  private resumeSwitch(): Promise<boolean> {
+    if (this.switching !== null) return this.switching;
+    const transition = this.transition;
+    if (transition === null) return Promise.resolve(true);
+    this.switching = this.saving.then(async () => {
+      try {
+        if (transition.origin !== null) {
+          await this.writeDimension(transition.origin);
+          if (!await this.manager.setDimension(transition.to)) return false;
+          // Se a leitura falhar, a próxima tentativa já usa a chave nova.
+          transition.origin = null;
+        }
+        this.applyDimension(await this.readDimension());
+        this.transition = null;
+        return true;
+      } catch (error) {
+        this.reportError(error);
+        return false;
+      } finally {
+        this.switching = null;
+      }
+    });
+    return this.switching;
+  }
+
+  /** O jogo repete a tentativa enquanto a viagem está suspensa. */
+  retrySwitch(): void {
+    if (this.transition !== null && this.switching === null) void this.resumeSwitch();
   }
 
   /** Contêineres e placas da dimensão atual, na mesma lista. */
@@ -182,32 +196,39 @@ export class SaveGame {
     else this.session.tiles.restore(containerFrom(record));
   }
 
-  /** Traz baús, placas e veículos da dimensão que acabou de entrar. */
-  private async loadDimensionState(): Promise<void> {
-    const tiles = await this.manager.loadTiles<TileRecord>();
-    for (const record of tiles) this.restoreTile(record);
-    this.session.vehicles.restore(await this.manager.loadVehicles<VehicleRecord>());
-    this.session.items.restore(await this.manager.loadItems());
+  private dimensionState(): DimensionState {
+    return {
+      tiles: this.tileRecords(),
+      vehicles: this.session.vehicles.snapshot(),
+      items: this.session.items.snapshot(),
+    };
   }
 
-  /**
-   * Chunk pedido pelo pipeline, da dimensão em que o save está.
-   *
-   * **Espera a troca de dimensão terminar.** O pipeline vira de dimensão de
-   * forma síncrona e começa a pedir chunk no mesmo tick; o save vira de forma
-   * assíncrona, porque antes precisa gravar baús, veículos e as colunas que
-   * estão saindo. Nessa fresta o pipeline pedia chunk do Nether e o save
-   * respondia com a chave da superfície — um pedaço de campo, com grama e
-   * chuva, plantado no meio do Nether (relato de campo 2026-09-13). É o
-   * inverso exato da coluna de netherrack que apareceu na grama de manhã, e a
-   * correção daquela **alargou** esta fresta, porque `setDimension` passou a
-   * esperar a gravação de verdade.
-   *
-   * Segurar aqui é o lugar certo: o carregamento já é assíncrono, o pipeline
-   * já sabe esperar, e a viagem tem tempo limite se algo travar.
-   */
+  private async writeDimension(state: DimensionState): Promise<void> {
+    await this.manager.saveTiles(state.tiles);
+    await this.manager.saveVehicles(state.vehicles);
+    await this.manager.saveItems(state.items);
+  }
+
+  /** Ler tudo antes de instalar o primeiro baú permite repetir sem duplicar. */
+  private async readDimension(): Promise<DimensionState> {
+    const [tiles, vehicles, items] = await Promise.all([
+      this.manager.loadTiles<TileRecord>(), this.manager.loadVehicles<VehicleRecord>(),
+      this.manager.loadItems(),
+    ]);
+    return { tiles, vehicles, items };
+  }
+
+  private applyDimension(state: DimensionState): void {
+    for (const record of state.tiles) this.restoreTile(record);
+    this.session.vehicles.restore(state.vehicles);
+    this.session.items.restore(state.items);
+  }
+
+  /** Só a ausência de um registro autoriza gerar da seed. */
   async loadChunk(cx: number, cz: number): Promise<ChunkColumn | null> {
     if (this.switching !== null) await this.switching;
+    if (this.blocked) throw new Error('Restauração pendente.');
     const chunk = await this.manager.loadChunk(cx, cz);
     if (chunk === null) return null;
     // A luz não é salva (doc 11 §2): recalcula antes de entregar, senão a
@@ -218,7 +239,7 @@ export class SaveGame {
 
   /** Coluna saindo de alcance: grava se foi tocada. */
   unloadChunk(chunk: ChunkColumn): void {
-    if (!chunk.modified) return;
+    if (this.blocked || !chunk.modified) return;
     void this.manager.saveAndForget(chunk);
   }
 
@@ -243,7 +264,11 @@ export class SaveGame {
 
   /** Estado do jogador no formato do save. */
   snapshot(): PlayerSave {
-    return snapshotPlayer(this.session, this.player, this.meta.id, LOCAL_PLAYER);
+    const player = snapshotPlayer(this.session, this.player, this.meta.id, LOCAL_PLAYER);
+    // A aba pode fechar no mesmo milissegundo em que o autosave começou.
+    this.lastSnapshotAt = Math.max(Date.now(), this.lastSnapshotAt + 1);
+    player.savedAt = this.lastSnapshotAt;
+    return player;
   }
 
   /** Aplica um save de jogador ao estado vivo. */
@@ -268,12 +293,15 @@ export class SaveGame {
     return this.manager.loadChunkData(dimension, cx, cz);
   }
 
-  /** Carrega jogador e tile entities. Devolve false se o mundo é novo. */
   private ticksSinceSave = 0;
 
+  /** Carrega jogador e tile entities. Devolve false se o mundo é novo. */
   async load(): Promise<boolean> {
+    // Uma rejeição mantém a trava até uma tentativa completa ter sucesso.
+    this.restoring = true;
     const saved = await this.manager.loadPlayer(LOCAL_PLAYER);
-    await this.loadDimensionState();
+    if (!await this.manager.setDimension(saved?.dimension ?? 0)) throw new Error('Dimensão pendente.');
+    const [state, regions] = await Promise.all([this.readDimension(), this.manager.loadMapRegions()]);
 
     // `time` do save é o total desde o início do mundo; o tick do dia sai dele.
     this.session.dayNight.totalTicks = this.meta.time;
@@ -282,15 +310,31 @@ export class SaveGame {
     this.session.survival.difficulty = this.meta.difficulty;
     this.session.villages.loadBans(this.meta.villageBans);
     this.session.dragonFight.restore(this.meta.end);
-    this.session.journal.map.load(await this.manager.loadMapRegions());
-    if (saved === undefined) return false;
-    this.restore(saved);
-    return true;
+    this.session.journal.map.load(regions);
+    if (saved !== undefined) {
+      this.lastSnapshotAt = saved.savedAt ?? 0;
+      this.restore(saved);
+    }
+    this.applyDimension(state);
+    this.restoring = false;
+    return saved !== undefined;
   }
 
   /** Grava tudo: chunks, jogador, tile entities e a meta do mundo. */
-  async saveAll(): Promise<void> {
+  async saveAll(): Promise<boolean> {
+    if (this.restoring) return false;
+    if (this.transition !== null && !await this.resumeSwitch()) return false;
+    this.saving = this.saving.then(() => this.persist());
+    return this.saving;
+  }
+
+  private async persist(): Promise<boolean> {
+    if (this.blocked) return false;
     try {
+      // Capturar a mesma dimensão e o mesmo instante, inclusive se um portal
+      // for atravessado enquanto o IndexedDB está terminando o lote anterior.
+      const state = this.dimensionState();
+      const player = this.snapshot();
       this.meta.time = this.session.dayNight.totalTicks;
       this.meta.difficulty = this.session.survival.difficulty;
       this.meta.gameMode = this.player.mode;
@@ -298,11 +342,9 @@ export class SaveGame {
       this.meta.end = this.session.dragonFight.snapshot();
       const mods = modsToRecord();
       if (mods !== undefined) this.meta.mods = mods;
-      await this.manager.flush();
-      await this.manager.savePlayer(this.snapshot());
-      await this.manager.saveTiles(this.tileRecords());
-      await this.manager.saveVehicles(this.session.vehicles.snapshot());
-      await this.manager.saveItems(this.session.items.snapshot());
+      if (!await this.manager.flush()) return false;
+      await this.manager.savePlayer(player);
+      await this.writeDimension(state);
       await this.saveMap();
       // Mede **depois** de gravar os chunks: senão o número seria o do mundo
       // de antes deste save.
@@ -311,8 +353,10 @@ export class SaveGame {
       const png = this.options.captureThumbnail?.() ?? null;
       if (png !== null) await this.manager.saveThumbnail(png);
       this.options.onSaved?.();
+      return true;
     } catch (error) {
       this.reportError(error);
+      return false;
     }
   }
 
@@ -328,7 +372,14 @@ export class SaveGame {
     const forgotten = [...map.forgotten];
     map.dirty.clear();
     map.forgotten.clear();
-    await this.manager.saveMapRegions(changed, forgotten, [...map.regions.keys()]);
+    try {
+      await this.manager.saveMapRegions(changed, forgotten, [...map.regions.keys()]);
+    } catch (error) {
+      // Uma região pode ter sido esquecida ou revisitada durante a escrita.
+      for (const [key] of changed) if (map.regions.has(key)) map.dirty.add(key);
+      for (const key of forgotten) if (!map.regions.has(key)) map.forgotten.add(key);
+      throw error;
+    }
   }
 
   private reportError(error: unknown): void {
@@ -340,7 +391,7 @@ export class SaveGame {
    * não termina a tempo, o `localStorage` termina.
    */
   writeEmergency(): void {
-    this.manager.writeEmergency(this.snapshot());
+    if (!this.blocked) this.manager.writeEmergency(this.snapshot());
   }
 }
 

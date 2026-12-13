@@ -12,6 +12,42 @@ e do README — elas não têm grid por arquivo porque o registro não existia a
 
 ---
 
+## 2026-12-13 18:05 UTC · M33 — Integridade dos mundos e salvamentos
+
+**Pedido do usuário** — “Merge feito, pode começar a implementar as correções”.
+
+**Resultado.** Os dez casos do M33 foram reproduzidos sobre `d2666f8` e receberam testes de
+regressão. A nova tentativa recuperou os três diamantes do baú. O ouro da superfície permaneceu
+fora do Nether. O teste de exportação revelou outro erro no menu
+do M32, que perdia a seleção antes de executar a ação. Após a correção, o Chromium
+confirmou que uma falha na última escrita da importação não deixa
+chaves do mundo novo no IndexedDB. A validação em telefone físico segue no M22.
+
+| Ação | Arquivo | O que mudou |
+|---|---|---|
+| `~` | `src/save/db.ts` | Permite reabrir o banco após erro e grava importações numa transação. |
+| `~` | `src/save/archive.ts` | Valida os campos exigidos por versão e monta os registros da importação. |
+| `~` | `src/save/serialize.ts` | Confere limites, seções, paleta, RLE e biomas. |
+| `~` | `src/save/savemanager.ts` | Ordena as escritas, acompanha revisões e preserva bytes corrompidos e cópias de emergência recentes. |
+| `~` | `src/game/savegame.ts` | Suspende salvamentos incompletos e preserva o estado dos portais e do mapa para nova tentativa. |
+| `~` | `src/world/pipeline.ts` | Repete leituras com atraso e descarta respostas de viagens anteriores. |
+| `~` | `src/main.ts`, `src/core/lifecycle.ts` | Aguarda a restauração, suspende a simulação durante a troca e recebe o resultado da gravação. |
+| `~` | `src/ui/menuflow.ts`, `src/ui/screens/worlds.ts` | Repete a leitura da lista e preserva o mundo selecionado ao exportar, copiar a seed ou pedir confirmação de exclusão. |
+| `~` | `src/ui/savealerts.ts`, `src/ui/gameflow.ts` | Exibe a opção de repetir a abertura e mantém o mundo aberto quando a saída falha. |
+| `~` | `src/data/strings/pt.ts`, `src/data/strings/en.ts` | Acrescenta avisos de leitura e gravação nos dois idiomas. |
+| `+` | `tests/m33.test.ts` | Cobre os dez achados com falhas de leitura e escrita simuladas. |
+| `~` | `tests/archive.test.ts`, `tests/dimensionrace.test.ts` | Testa as versões 1 a 3 e o retorno de uma leitura de terreno interrompida. |
+| `~` | `scripts/smoke.mjs`, `scripts/ui-fit.mjs` | Interrompe uma importação e leituras no Chromium e verifica o encaixe das duas telas de erro. |
+| `~` | `README.md`, `docs/14-roadmap.md` | Registra a entrega e indica o M34 como próximo marco de código. |
+| `~` | `docs/15-status.md`, `docs/15-historico.md` | Atualiza as métricas, arquiva o detalhe do M32 e registra as pendências. |
+| `~` | `docs/16-auditoria.md` | Registra esta sessão. |
+
+**Verificação.** Passaram 2.557 testes em 136 arquivos, lint, build e orçamento de 350 KB.
+O jogo ocupa 315,2 KB em português e 328,5 KB em inglês com gzip. No Chromium, passaram os 12 passos
+do jogo, 6 dos mods e o encaixe de 27 telas em 640×360 e 844×390.
+
+---
+
 ## 2026-12-13 17:34 UTC · Planejamento da estabilização do M33 ao M36
 
 **Pedido do usuário** — “Pode criar essas novas etapas então”, após a revisão de 13/12/2026.

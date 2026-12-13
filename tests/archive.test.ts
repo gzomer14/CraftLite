@@ -13,7 +13,7 @@ import {
 } from '../src/save/archive';
 import {
   STORE_PLAYERS, STORE_SETTINGS, STORE_WORLDS, dimensionIdFor, type SaveDatabase,
-  type WorldMeta,
+  type WorldMeta, type WorldRecord,
 } from '../src/save/db';
 import { newWorldMeta } from '../src/ui/menuflow';
 
@@ -29,6 +29,9 @@ function fakeDb() {
 
   return {
     stores,
+    async importRecords(records: Iterable<WorldRecord>): Promise<void> {
+      for (const [store, value, key] of records) await this.put(store, value, key);
+    },
     async get<T>(store: string, key: unknown): Promise<T | undefined> {
       return storeOf(store).get(keyOf(key)) as T | undefined;
     },
@@ -209,15 +212,31 @@ describe('miniatura no arquivo (v2)', () => {
      * mão — cabeçalho v1 e **nada** depois das dimensões — e confere que o
      * leitor atual não tropeça procurando o campo novo.
      */
-    const v2 = packArchive(sampleArchive());
-    // O último byte de um v2 sem miniatura é o varint 0 do tamanho dela.
-    expect(v2[v2.length - 1]).toBe(0);
-    const v1 = v2.slice(0, v2.length - 1);
+    const v3 = packArchive(sampleArchive());
+    // Sem miniatura, 1 byte de tamanho. O diário vazio ocupa mais 4 (2, [], 0).
+    const v1 = v3.slice(0, -5);
     v1[MAGIC.length] = 1;
     const back = unpackArchive(v1);
     expect(back.version).toBe(1);
     expect(back.thumbnail).toBeUndefined();
     expect(back.dimensions.length).toBe(sampleArchive().dimensions.length);
+  });
+
+  it.each([1, 2, 3])('importa os campos da v%i e recusa o último campo incompleto', async (version) => {
+    const db = fakeDb();
+    const archive = sampleArchive();
+    archive.thumbnail = new Uint8Array([137, 80, 78, 71]);
+    const bytes = packArchive(archive);
+    // Diário vazio ocupa 4 bytes, a miniatura com o tamanho ocupa 5.
+    const data = bytes.slice(0, bytes.length - [0, 9, 4, 0][version]);
+    data[MAGIC.length] = version;
+    await expect(importWorld(asDb(db), data.slice(0, -1))).rejects.toThrow(ArchiveError);
+    expect(db.stores.size).toBe(0);
+    const meta = await importWorld(asDb(db), data);
+    expect(await db.allChunks(meta.id)).toEqual(archive.dimensions[0].chunks);
+    expect(await db.get(STORE_SETTINGS, meta.id + '.tiles')).toEqual(archive.dimensions[0].tiles);
+    expect(await db.loadThumbnail(meta.id)).toEqual(version >= 2 ? archive.thumbnail : undefined);
+    expect(unpackArchive(data).items).toEqual(version >= 3 ? [] : undefined);
   });
 
   it('a miniatura acompanha o mundo exportado e o importado', async () => {

@@ -598,6 +598,12 @@ export const PT = {
   'objective.level': 'chegue ao nível {0} de experiência',
   'objective.new': 'faça algo novo',
   // save
+  'store.list_failed': 'Não foi possível ler a lista de mundos.',
+  'store.load_failed': 'Não foi possível abrir o mundo',
+  'store.load_hint': 'A leitura foi interrompida. O jogo só vai salvar depois de carregar os dados do mundo.',
+  'store.retry': 'Tentar de novo',
+  'store.read_retry': 'Falha ao ler o terreno. Tentando de novo…',
+  'store.stay': 'Falha ao salvar. Tente de novo antes de sair.',
   'store.save_failed': 'Falha ao salvar: {0}',
   // cota cheia e coluna corrompida (M23, doc 11 §4)
   'store.corrupt': 'Uma parte do mundo em ({0}, {1}) não abriu e foi gerada de novo. O original foi guardado.',

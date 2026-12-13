@@ -201,9 +201,23 @@ try {
   await conferir('texturas', 'packs-screen');
   await js("__fit.clicar('#packs-screen .cl-close')");
 
+  // Uma falha de leitura não pode aparecer como uma lista vazia.
+  await js(`const getAll = IDBObjectStore.prototype.getAll;
+    let failures = 2;
+    IDBObjectStore.prototype.getAll = function (...args) {
+      if (this.name === 'worlds') {
+        if (--failures === 0) IDBObjectStore.prototype.getAll = getAll;
+        throw new DOMException('Falha temporária', 'UnknownError');
+      }
+      return getAll.apply(this, args);
+    }`);
   // Sem mundo ainda, JOGAR leva à lista.
   await js("__fit.clicar('#title-screen', 'Jogar')");
   await ate(cdp, "!document.getElementById('worlds-screen').hidden", 10000);
+  await ate(cdp, "!!__fit.botao(document.getElementById('worlds-screen'), 'Tentar de novo')", 10000);
+  await conferir('falha na lista de mundos', 'worlds-screen');
+  await js("__fit.clicar('#worlds-screen', 'Tentar de novo')");
+  await ate(cdp, "!!__fit.botao(document.getElementById('worlds-screen'), 'Criar novo')", 10000);
   await conferir('mundos (vazio)', 'worlds-screen');
   await js("__fit.clicar('#worlds-screen', 'Criar novo')");
   await esperar(300);
@@ -211,7 +225,18 @@ try {
   await js("__fit.clicar('#worlds-screen .more-toggle')");
   await esperar(200);
   await conferir('criar mundo › mais opções', 'worlds-screen');
+  await js(`const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (key) {
+      if (this.name === 'players') {
+        IDBObjectStore.prototype.get = get;
+        throw new DOMException('Falha temporária', 'UnknownError');
+      }
+      return get.call(this, key);
+    }`);
   await js("__fit.clicar('#worlds-screen', 'Criar e jogar')");
+  await ate(cdp, "!!document.getElementById('load-failed')", 10000);
+  await conferir('falha na abertura', 'load-failed');
+  await js("__fit.clicar('#load-failed', 'Tentar de novo')");
   await ate(cdp, '(() => { const c = window.__craftlite; if (!c) return false; c.player.flying = false; return c.player.onGround === true; })()', 120000);
   await esperar(1500);
   await cdp.avaliar(HELPERS);

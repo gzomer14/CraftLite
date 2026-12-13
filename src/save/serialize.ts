@@ -87,17 +87,24 @@ export class ByteReader {
   private offset = 0;
   constructor(private readonly data: Uint8Array) {}
 
+  private require(length: number): void {
+    if (length > this.remaining || length < 0) throw new RangeError('Dados truncados.');
+  }
+
   u8(): number {
+    this.require(1);
     return this.data[this.offset++];
   }
 
   u16(): number {
+    this.require(2);
     const v = this.data[this.offset] | (this.data[this.offset + 1] << 8);
     this.offset += 2;
     return v;
   }
 
   i32(): number {
+    this.require(4);
     const v = this.data[this.offset] | (this.data[this.offset + 1] << 8)
       | (this.data[this.offset + 2] << 16) | (this.data[this.offset + 3] << 24);
     this.offset += 4;
@@ -109,6 +116,7 @@ export class ByteReader {
     let shift = 0;
     for (;;) {
       const byte = this.u8();
+      if (shift === 28 && byte > 15) throw new Error('Varint inválido.');
       result |= (byte & 0x7f) << shift;
       if ((byte & 0x80) === 0) break;
       shift += 7;
@@ -117,6 +125,7 @@ export class ByteReader {
   }
 
   bytes(length: number): Uint8Array {
+    this.require(length);
     const slice = this.data.subarray(this.offset, this.offset + length);
     this.offset += length;
     return slice;
@@ -171,9 +180,11 @@ export function rleDecode(data: Uint8Array, expectedLength: number): Uint8Array 
   let read = 0;
   let write = 0;
   while (write < expectedLength && read < data.length) {
+    if (read + 2 > data.length) throw new RangeError('RLE truncado.');
     const count = data[read++];
     if (count === 0) {
       const literal = data[read++];
+      if (literal === 0 || read + literal > data.length) throw new Error('Literal inválido.');
       out.set(data.subarray(read, read + literal), write);
       read += literal;
       write += literal;
@@ -183,6 +194,7 @@ export function rleDecode(data: Uint8Array, expectedLength: number): Uint8Array 
       write += count;
     }
   }
+  if (read !== data.length || write !== expectedLength) throw new Error('Tamanho RLE inválido.');
   return out;
 }
 
@@ -237,6 +249,9 @@ export function deserializeChunk(data: Uint8Array): ChunkColumn {
   }
   const sectionCount = reader.u8();
   const bitmap = reader.u16();
+  if (sectionCount !== SECTIONS_PER_COLUMN || (bitmap >> sectionCount) !== 0) {
+    throw new Error('Seções inválidas.');
+  }
   const cx = reader.i32();
   const cz = reader.i32();
   reader.u16();
@@ -248,6 +263,9 @@ export function deserializeChunk(data: Uint8Array): ChunkColumn {
 
     const bits = reader.u8() as BitsPerBlock;
     const paletteLen = reader.u16();
+    if (![1, 2, 4, 8, 16].includes(bits) || !paletteLen || paletteLen > (1 << bits)) {
+      throw new Error('Paleta inválida.');
+    }
     const palette = new Uint16Array(Math.max(4, paletteLen));
     for (let p = 0; p < paletteLen; p++) palette[p] = reader.u16();
 
@@ -265,7 +283,8 @@ export function deserializeChunk(data: Uint8Array): ChunkColumn {
     section.nonAirCount = reader.u16();
   }
 
-  if (reader.remaining >= 256) chunk.biomeMap.set(reader.bytes(256));
+  chunk.biomeMap.set(reader.bytes(chunk.biomeMap.length));
+  if (reader.remaining !== 0) throw new Error('Dados excedentes na coluna.');
   chunk.recomputeHeightMap();
   return chunk;
 }

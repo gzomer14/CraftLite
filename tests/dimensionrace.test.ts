@@ -6,7 +6,7 @@
  * plantado na superfície. O terceiro é o meshing matando a geração de fome; o
  * quarto é o Nether nascer sem luz nenhuma.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ChunkPipeline, type WorkerLike } from '../src/world/pipeline';
 import { World } from '../src/world/world';
 import { ChunkColumn } from '../src/world/chunk';
@@ -70,6 +70,36 @@ describe('coluna do save que chega depois do portal', () => {
     await settle();
 
     expect(world.getChunk(0, 0)).toBeUndefined();
+  });
+
+  it('repete a leitura com atraso sem regenerar o terreno após erro do banco', async () => {
+    const world = new World(1);
+    const worker = new SilentWorker();
+    const pipeline = new ChunkPipeline(world, {
+      workers: 1, renderDistance: 2, packed: true, createWorker: () => worker,
+    });
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(100);
+    const alert = vi.fn();
+    pipeline.onReadError = alert;
+    try {
+      pipeline.loadSaved = async () => { throw new Error('leitura interrompida'); };
+      pipeline.setCenter(0, 0);
+      pipeline.pump();
+      await settle();
+      expect(alert).toHaveBeenCalledTimes(1);
+      pipeline.loadSaved = async (cx, cz) => new ChunkColumn(cx, cz);
+      pipeline.pump();
+      await settle();
+      expect(world.getChunk(0, 0)).toBeUndefined();
+      clock.mockReturnValue(1100);
+      pipeline.pump();
+      await settle();
+      expect(world.getChunk(0, 0)).toBeDefined();
+      expect(worker.genCount).toBe(0);
+    } finally {
+      clock.mockRestore();
+      pipeline.dispose();
+    }
   });
 
   it('a coluna do save entra normalmente quando ninguém trocou de dimensão', async () => {

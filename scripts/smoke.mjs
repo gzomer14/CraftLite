@@ -213,14 +213,99 @@ try {
     && document.getElementById('title-screen') !== null`, 30000);
   passo('salva, sai e a página recarrega até o título', true);
 
-  // 6. Voltar ao mesmo mundo.
+  // 5b. Exportar o mundo real e simular falta de espaço na última escrita da
+  // importação. A transação precisa desfazer até os chunks já enfileirados.
   await cdp.avaliar(HELPERS);
+  await cdp.avaliar("__smoke.botao(document.getElementById('title-screen'), 'Mundos').click(), true");
+  await ate(cdp, "!!document.querySelector('#worlds-screen .more')", 10000);
+  const selecionado = await cdp.avaliar(`(() => {
+    const menu = document.querySelector('.world-menu');
+    const more = document.querySelector('#worlds-screen .more');
+    // Só observar o código e a confirmação. A cópia e a exclusão ficam simuladas.
+    let seed = '', question = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true, value: { writeText: async (value) => { seed = value; } },
+    });
+    const confirm = window.confirm;
+    window.confirm = message => { question = message; return false; };
+    try {
+      more.click();
+      __smoke.botao(menu, 'Copiar seed').click();
+      more.click();
+      __smoke.botao(menu, 'Apagar').click();
+      return seed.length > 0 && question.includes('Smoke');
+    } finally {
+      delete navigator.clipboard;
+      window.confirm = confirm;
+    }
+  })()`);
+  passo('o menu usa o mundo selecionado para a seed e a confirmação', selecionado === true);
+  await cdp.avaliar(`(() => {
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      HTMLAnchorElement.prototype.click = click;
+      __smoke.archive = fetch(this.href).then(r => r.blob());
+    };
+    document.querySelector('#worlds-screen .more').click();
+    __smoke.botao(document.querySelector('.world-menu'), 'Exportar').click();
+    return true;
+  })()`);
+  await ate(cdp, '!!__smoke.archive', 15000);
+  await cdp.avaliar(`(async () => {
+    const file = new File([await __smoke.archive], 'copia.clw');
+    const files = new DataTransfer();
+    files.items.add(file);
+    const input = document.querySelector('#worlds-screen input[type=file]');
+    input.files = files.files;
+    const put = IDBObjectStore.prototype.put;
+    __smoke.chunks = 0;
+    IDBObjectStore.prototype.put = function (value, ...args) {
+      if (this.name === 'chunks') __smoke.chunks++;
+      if (this.name === 'worlds') {
+        IDBObjectStore.prototype.put = put;
+        __smoke.copyId = value.id;
+        __smoke.db = this.transaction.db;
+        throw new DOMException('interrupção de teste', 'QuotaExceededError');
+      }
+      return put.call(this, value, ...args);
+    };
+    input.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
+  await ate(cdp, '!!__smoke.copyId', 15000);
+  const limpa = await cdp.avaliar(`(async () => {
+    const { db, copyId, chunks } = __smoke;
+    const stores = [...db.objectStoreNames];
+    const tx = db.transaction(stores, 'readonly');
+    const keys = await Promise.all(stores.map(name => new Promise((resolve, reject) => {
+      const request = tx.objectStore(name).getAllKeys();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    })));
+    return chunks > 0 && !JSON.stringify(keys).includes(copyId);
+  })()`);
+  passo('interromper a importação não deixa registros no IndexedDB', limpa === true);
+  await cdp.avaliar("__smoke.botao(document.getElementById('worlds-screen'), 'Início').click(), true");
+
+  // 6. Voltar ao mesmo mundo.
   await cdp.avaliar(`(async () => {
     const s = window.__smoke;
+    // M33: interromper uma vez a leitura dos baús durante a abertura.
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (key) {
+      if (this.name === 'settings' && typeof key === 'string' && key.endsWith('.tiles')) {
+        IDBObjectStore.prototype.get = get;
+        throw new DOMException('Leitura interrompida', 'UnknownError');
+      }
+      return get.call(this, key);
+    };
     // M32: o JOGAR do título continua o último mundo, sem passar pela lista.
     s.botao(document.getElementById('title-screen'), 'Jogar').click();
     return true;
   })()`);
+  await ate(cdp, "__smoke.visivel('load-failed') !== null", 30000);
+  await cdp.avaliar("__smoke.botao(__smoke.visivel('load-failed'), 'Tentar de novo').click(), true");
+  passo('repete a leitura dos baús sem recarregar a página', true);
   const [x, y, z] = alvo.pos;
   const bloco = await ate(cdp, `(() => {
     const c = window.__craftlite; if (c === undefined) return false;

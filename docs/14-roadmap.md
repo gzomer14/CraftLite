@@ -12,7 +12,7 @@ Ordem de execução pensada para que **exista algo jogável cedo** e para que o 
 
 ---
 
-**Próximo marco de código** — M33. Consulte a [ordem de estabilização](#estabilização-antes-do-m27)
+**Próximo marco de código** — M34. Consulte a [ordem de estabilização](#estabilização-antes-do-m27)
 e os critérios de aceite dos quatro marcos aprovados em dezembro.
 
 ## M0 — Esqueleto e renderizador (a fundação)
@@ -1135,34 +1135,37 @@ Cada correção deve incluir um teste que reproduza o problema. Use cópias desc
 para simular falhas. Registre os resultados no [status](15-status.md) e na
 [auditoria](16-auditoria.md).
 
-## M33 — Integridade dos mundos e salvamentos ⬜
+## M33 — Integridade dos mundos e salvamentos ✅
+
+**Implementado em 13/12/2026.** Os testes de regressão e o Chromium cobrem os critérios abaixo.
+A validação em aparelho físico segue no M22.
 
 **Objetivo.** Uma falha de leitura ou gravação deve deixar recuperável a última cópia válida do
 mundo. Começar pelos casos de sobrescrita e de mistura entre dimensões.
 
-- [ ] **Abertura segura (12, 13).** Distinguir mundo novo de erro ao abrir o IndexedDB ou ler
+- [x] **Abertura segura (12, 13).** Distinguir mundo novo de erro ao abrir o IndexedDB ou ler
       jogador, baús e terreno. Bloquear escritas automáticas e de emergência durante uma
       restauração incompleta. Permitir nova tentativa sem recarregar a página.
-- [ ] **Portais (03).** Se a gravação da origem falhar, impedir que o destino leia ou escreva
+- [x] **Portais (03).** Se a gravação da origem falhar, impedir que o destino leia ou escreva
       com a chave da outra dimensão. Preservar o estado da origem até concluir a troca.
-- [ ] **Colunas em gravação (01, 02).** Manter pendentes as edições feitas enquanto um lote
+- [x] **Colunas em gravação (01, 02).** Manter pendentes as edições feitas enquanto um lote
       grava. Ao voltar a uma coluna recém-descarregada, recuperar a revisão mais nova. Aguardar
       gravações em curso antes de sair.
-- [ ] **Mapa e confirmação (04, 14).** Repetir a gravação de regiões alteradas e esquecidas após
+- [x] **Mapa e confirmação (04, 14).** Repetir a gravação de regiões alteradas e esquecidas após
       falha. Só emitir sucesso quando todas as escritas obrigatórias da tentativa terminarem.
-- [ ] **Recuperação e arquivos (09, 10, 11).** Detectar colunas truncadas e preservar os bytes
+- [x] **Recuperação e arquivos (09, 10, 11).** Detectar colunas truncadas e preservar os bytes
       em quarentena. Recusar um arquivo `.clw` incompleto conforme sua versão, manter a leitura dos
       formatos antigos válidos e limpar os dados de uma importação interrompida.
 
 **Critérios de aceite**
 
-- [ ] Interromper a leitura de um baú com três diamantes, ocultar a aba e tentar de novo.
+- [x] Interromper a leitura de um baú com três diamantes, ocultar a aba e tentar de novo.
       O baú volta com os três itens. Uma falha ao atravessar o portal mantém um bloco de ouro
       exclusivo da superfície fora do Nether.
-- [ ] Editar um bloco durante o autosave, descarregar a coluna e voltar antes de terminar a
+- [x] Editar um bloco durante o autosave, descarregar a coluna e voltar antes de terminar a
       escrita. Após salvar e reabrir, vale a última edição. Uma falha parcial gera só erro e a
       nova tentativa recupera também o mapa sem revisitar a área.
-- [ ] Importar exemplos válidos das versões 1 a 3 e comparar os dados previstos em cada versão.
+- [x] Importar exemplos válidos das versões 1 a 3 e comparar os dados previstos em cada versão.
       Um arquivo truncado ou falta de espaço no último lote não deixa mundo parcial nem registros
       órfãos após a recuperação.
 

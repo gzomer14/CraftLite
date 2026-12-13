@@ -91,7 +91,7 @@ export class GameFlow {
        * o que não foi gravado — e a tela de cota cheia, que acabou de abrir.
        */
       if (!await deps.saveAll()) {
-        this.pauseMenu.setStatus(t('storefull.later'));
+        this.pauseMenu.setStatus(t('store.stay'));
         return;
       }
       await deps.leaveRoom();

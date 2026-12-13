@@ -12,6 +12,9 @@ Ordem de execução pensada para que **exista algo jogável cedo** e para que o 
 
 ---
 
+**Próximo marco de código** — M33. Consulte a [ordem de estabilização](#estabilização-antes-do-m27)
+e os critérios de aceite dos quatro marcos aprovados em dezembro.
+
 ## M0 — Esqueleto e renderizador (a fundação)
 **Entregar:** um cubo texturizado girando na tela, com o loop de jogo e o debug overlay.
 
@@ -791,7 +794,10 @@ inventário). Nenhuma issue nem PR aberto no GitHub.
 - **O que trava conteúdo novo:** atlas em **223 de 256** camadas, áudio em **2,92 de 3,5 MB** e
   bundle em **308 de 350 KB**. Os marcos de conteúdo abaixo cabem só se o M25 vier antes.
 
-### Ordem recomendada
+### Ordem recomendada em outubro de 2026
+
+Em dezembro, o planejamento passou a incluir o [M33 ao M36](#estabilização-antes-do-m27)
+antes do M27. O diagrama abaixo registra a proposta original.
 
 ```
 M22 aparelho e MVP (do usuário, em paralelo com tudo)
@@ -1114,6 +1120,132 @@ M20, agora com três aparelhos.
 alguma rolar. **Cumprido:** `npm run ui:fit` (25 telas × 2 tamanhos), no CI dos PRs.
 *Desvio consciente da regra 1:* a lista da aba de opções rola por dentro (Vídeo tem 19 campos;
 em 360 px cabem cinco linhas), como a de receitas, a de conquistas e a grade do criativo.
+
+---
+
+## Estabilização antes do M27
+
+**Ordem de execução aprovada em 13/12/2026** — M33 → M34 → M35 → M36 → M27 (Bichos).
+O M22 continua em paralelo para validar o jogo em aparelhos reais. Os demais marcos mantêm
+seu escopo e sua numeração.
+
+Os números entre parênteses identificam os 19 achados da revisão de
+[`3ae9de1`](https://github.com/gzomer14/CraftLite/commit/3ae9de1153d9900c7951bcf925d894ce8c2860c2).
+Cada correção deve incluir um teste que reproduza o problema. Use cópias descartáveis de mundos
+para simular falhas. Registre os resultados no [status](15-status.md) e na
+[auditoria](16-auditoria.md).
+
+## M33 — Integridade dos mundos e salvamentos ⬜
+
+**Objetivo.** Uma falha de leitura ou gravação deve deixar recuperável a última cópia válida do
+mundo. Começar pelos casos de sobrescrita e de mistura entre dimensões.
+
+- [ ] **Abertura segura (12, 13).** Distinguir mundo novo de erro ao abrir o IndexedDB ou ler
+      jogador, baús e terreno. Bloquear escritas automáticas e de emergência durante uma
+      restauração incompleta. Permitir nova tentativa sem recarregar a página.
+- [ ] **Portais (03).** Se a gravação da origem falhar, impedir que o destino leia ou escreva
+      com a chave da outra dimensão. Preservar o estado da origem até concluir a troca.
+- [ ] **Colunas em gravação (01, 02).** Manter pendentes as edições feitas enquanto um lote
+      grava. Ao voltar a uma coluna recém-descarregada, recuperar a revisão mais nova. Aguardar
+      gravações em curso antes de sair.
+- [ ] **Mapa e confirmação (04, 14).** Repetir a gravação de regiões alteradas e esquecidas após
+      falha. Só emitir sucesso quando todas as escritas obrigatórias da tentativa terminarem.
+- [ ] **Recuperação e arquivos (09, 10, 11).** Detectar colunas truncadas e preservar os bytes
+      em quarentena. Recusar um arquivo `.clw` incompleto conforme sua versão, manter a leitura dos
+      formatos antigos válidos e limpar os dados de uma importação interrompida.
+
+**Critérios de aceite**
+
+- [ ] Interromper a leitura de um baú com três diamantes, ocultar a aba e tentar de novo.
+      O baú volta com os três itens. Uma falha ao atravessar o portal mantém um bloco de ouro
+      exclusivo da superfície fora do Nether.
+- [ ] Editar um bloco durante o autosave, descarregar a coluna e voltar antes de terminar a
+      escrita. Após salvar e reabrir, vale a última edição. Uma falha parcial gera só erro e a
+      nova tentativa recupera também o mapa sem revisitar a área.
+- [ ] Importar exemplos válidos das versões 1 a 3 e comparar os dados previstos em cada versão.
+      Um arquivo truncado ou falta de espaço no último lote não deixa mundo parcial nem registros
+      órfãos após a recuperação.
+
+---
+
+## M34 — Correções de inventário e fabricação ⬜
+
+**Objetivo.** Conservar os itens do jogador ao mover pilhas, fabricar e interromper a partida.
+
+- [ ] **Itens em trânsito (05, 06).** Recuperar o cursor e os ingredientes da bancada 3×3 ao
+      salvar com a tela aberta. Conferir também bigorna e mesa de encantamento. Excluir a prévia
+      do resultado e devolver cada item uma única vez, inclusive com a mochila cheia.
+- [ ] **Fabricação com Shift (07).** Conferir a capacidade antes de inserir cada receita.
+      Se o resultado inteiro não couber, deixar a grade e os slots intactos nessa tentativa.
+- [ ] **Pilhas com nomes (08).** Usar a mesma regra de compatibilidade de item, dano, nome e
+      encantamentos em clique simples, botão direito, duplo clique, arraste e transferência rápida.
+
+**Critérios de aceite**
+
+- [ ] No navegador com IndexedDB, guardar dois diamantes e segurar três no cursor. Recarregar
+      com a mochila aberta e recuperar exatamente cinco. Repetir com ingredientes na bancada,
+      incluindo uma saída com a aba oculta e uma restauração pela cópia de emergência.
+- [ ] Fabricar quatro tábuas com um tronco e espaço para zero a quatro tábuas. Só com quatro
+      vagas a receita consome o tronco e entrega as quatro. Repetir em lote e confirmar que as
+      pilhas “Casa” e “Ponte” continuam separadas.
+
+---
+
+## M35 — Estabilidade do PWA e multiplayer ⬜
+
+**Objetivo.** Conservar o jogo offline durante atualizações e explicar quando a sala local não
+consegue estabelecer uma conexão. A validação em Wi-Fi real faz parte do M22.
+
+- [ ] **Atualização do PWA (16).** Validar os arquivos essenciais antes de ativar a versão nova
+      e apagar a anterior. Preservar o HTML, o módulo principal, o worker de terreno, o pacote de
+      idioma e as telas disponíveis offline.
+- [ ] **Sala local (17).** Se o WebRTC terminar a coleta sem um endereço local utilizável, mostrar
+      a causa e oferecer nova tentativa antes de exibir o QR ou o código. Manter a ligação local.
+- [ ] **Convidado (15).** Detectar a troca de pilhas que diferem apenas pelo nome na próxima
+      conferência de inventário e preservar os nomes ao reconectar.
+- [ ] **Testes de rede (18).** Corrigir a seleção do botão de convidado de `rede.html` em
+      `smoke:camera` e `smoke:net`. Distinguir botão ausente de conexão indisponível e preservar
+      o caminho “Jogar junto” da tela de título em `smoke:room`.
+
+**Critérios de aceite**
+
+- [ ] Simular HTTP 503 no download do worker durante uma atualização. Desligar a rede e abrir
+      um mundo em português e em inglês. Depois, concluir uma atualização com rede e repetir.
+- [ ] Com zero candidatos, orientar o jogador sem deixá-lo esperando pelo pareamento. Com rede
+      disponível, passar em `smoke:camera`, `smoke:net` e `smoke:room`. Verificar a troca de
+      nomes no próximo intervalo de um segundo e a restauração após desconexão.
+- [ ] Registrar no M22 a prova com dois aparelhos no mesmo Wi-Fi, por câmera e por código
+      manual, incluindo reconexão. A execução em navegador local cobre apenas parte desse teste.
+
+---
+
+## M36 — Otimização e manutenção técnica ⬜
+
+**Objetivo.** Medir e reduzir o trabalho recorrente do jogo, facilitar a manutenção da abertura
+de mundos e alinhar a verificação local com a do CI.
+
+- [ ] **Autosave.** Comparar tempos com 100, 1.000 e 10.000 colunas, mantendo o mesmo número
+      de edições. Evitar a varredura completa a cada minuto e conferir o tamanho exibido com
+      mapas, miniaturas e dados de jogadores.
+- [ ] **Exclusão.** Remover as cópias de emergência locais e de convidados somente após
+      confirmar a exclusão do mundo correspondente.
+- [ ] **Workers.** Tratar falha de inicialização ou ausência de resposta. Liberar os pedidos,
+      limitar as tentativas e permitir voltar ao menu se o terreno não carregar.
+- [ ] **Inicialização.** Extrair de `main.ts` o fluxo de abertura de mundos e testar pelo caminho
+      real as decisões de recuperação do M33.
+- [ ] **Tamanho e CI (19).** Alinhar `npm run size` ao limite de 350 KB do CI, conservar o
+      ajuste por `SIZE_BUDGET_KB` e atualizar as instruções. Automatizar os testes de atualização
+      offline e câmera simulada em ambiente compatível.
+
+**Critérios de aceite**
+
+- [ ] Publicar as medidas antes e depois nas três escalas. Um autosave com uma edição não deve
+      percorrer todas as colunas. Excluir um de dois mundos preserva integralmente o outro.
+- [ ] Interromper o worker durante o nascimento e conseguir retornar ao menu. Repetir os testes
+      do M33 após a extração do fluxo de abertura.
+- [ ] Passar em testes, lint, build e tamanho, com o mesmo resultado local e no CI para o limite
+      de 350 KB. Confirmar que um limite menor que o tamanho medido falha. Repetir `smoke`,
+      `smoke:mods`, `ui:fit` e `bench:ui` (até 600 ms por ação com CPU 6× mais lenta).
 
 ---
 

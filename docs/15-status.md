@@ -9,16 +9,10 @@
 > Os documentos 00 a 14 são **normativos**: descrevem o que o jogo deve ser. Este é **descritivo**:
 > reflete o código de hoje e é atualizado ao fim de cada entrega.
 
-**Última atualização:** 2026-10-20 10:48 — **M32 fechado: interface nova** (§3). Pedido do usuário
-(menus carregados, "Fechar" em toda parte, janelas que rolam no celular), proposta num canvas
-aprovada, e as sete regras no doc 14. Um tema só (azul-noite, verde, dourado); mochila, bancada,
-baú e fornalha que encolhem até caber; JOGAR que continua o último mundo; mundos em cartões; pausa
-em ladrilhos; opções em abas; criativo sem rolar; o ✕ e o toque fora no lugar do "Fechar". **O
-aceite é um teste:** `npm run ui:fit` abre 25 telas em 640×360 e 844×390 e nenhuma rola — no CI.
-Custou 8,1 KB (313,8 de 350). **Em pé, o jogo não abre:** o aviso de girar o aparelho cobre a
-tela desde o carregamento, não só dentro do mundo. Portões: 2539 testes; `smoke` 9, `smoke:mods` 6, `smoke:room` 20,
-`bench:ui` ok. **Próximo passo de código: M27** (§6). Do usuário: **M22**, agora com as telas
-novas no celular.
+**Última atualização:** 2026-12-13 17:34 UTC — **M33 a M36 planejados**. O próximo trabalho de código é
+o M33, começando pela recuperação segura dos mundos (§6). Em seguida vêm o inventário, o PWA, a sala
+local e a manutenção técnica, antes do M27. O M22 segue em paralelo. O último marco entregue é
+o M32. Veja os [critérios de aceite no roadmap](14-roadmap.md#estabilização-antes-do-m27).
 
 ---
 
@@ -64,12 +58,16 @@ novas no celular.
 | **M24** Casa em ordem, 3ª volta | seis módulos cortados por papel (e um teste que cobra o teto de 700), este documento de volta a foto, CI nos PRs com smoke, smoke como root | ✅ concluído em 2026-10-19 | CI **verde** na primeira rodada (PR #9, 3 min); falta vê-lo vermelho num teste quebrado de propósito |
 | **M25** Folga para crescer | atlas de 512 camadas (duas páginas quando a GPU pede), inglês e telas raras fora do pedaço do jogo, vozes de mob sob demanda | ✅ concluído em 2026-10-19 | **não visto em aparelho**; as duas páginas nunca rodaram numa GPU de 256 por array |
 | **M26** Aconchego | fogueira e caldeirão (doc 00), lanterna, vaso, moldura de item, tronco descascado, terracota e concreto nas 16 cores | ✅ concluído em 2026-10-19 | **não visto em aparelho** (visto no Chromium, de dia e de noite); na sala, moldura e fogueira não viajam (§5) |
-| **M27** Bichos | cavalo com sela, gato, coelho, peixes vivos, guia, etiqueta | ⬜ proposto em 2026-10-19 | **próximo de código** (§6) |
+| **M27** Bichos | cavalo com sela, gato, coelho, peixes vivos, guia, etiqueta | ⬜ proposto em 2026-10-19 | após o M36 (§6) |
 | **M28** Lugares para achar | templos do deserto e da selva, fundo do mar, planalto de terracota, mapa do tesouro | ⬜ proposto em 2026-10-19 | — |
 | **M29** Ameaça | invasão de saqueadores, besta, tridente, fantasma noturno | ⬜ proposto em 2026-10-19 | — |
 | **M30** Sala, 2ª volta | golpe no boneco, inventário conferido, mods da sala sem tela, PvP opcional, teto de mobs por jogador | ⬜ proposto em 2026-10-19 | depende do aceite do M20 |
 | **M31** Horizonte | terreno distante, folhas e água que se mexem — só T1+ | ⬜ proposto em 2026-10-19 | — |
 | **M32** Interface nova | um tema só, nenhuma tela rola num celular deitado, ✕ e toque fora no lugar do "Fechar", JOGAR que continua, pausa em ladrilhos, opções em abas — pedido do usuário | ✅ concluído em 2026-10-20 | **não visto em aparelho** (visto no Chromium, em 640×360, 844×390 e 1280×720) |
+| **M33** Integridade dos mundos e salvamentos | restauração, dimensões, gravações concorrentes, mapa e arquivos | ⬜ planejado | **próximo de código** (§6) |
+| **M34** Correções de inventário e fabricação | cursor, grades temporárias, Shift e pilhas com nome | ⬜ planejado | após o M33 |
+| **M35** Estabilidade do PWA e multiplayer | atualização offline, pareamento, save do convidado e testes de rede | ⬜ planejado | após o M34, com validação em aparelho no M22 |
+| **M36** Otimização e manutenção técnica | custo do autosave, limpeza, workers, abertura de mundo e CI | ⬜ planejado | após o M35, antes do M27 |
 
 Legenda: ✅ pronto · 🚧 em andamento · ⬜ não iniciado
 
@@ -80,8 +78,12 @@ O multijogador saiu do escopo do M7 por decisão do usuário (2026-09-13) e volt
 
 ## 2. Métricas atuais
 
-Medidas em 2026-10-20 10:48 (ao fechar o M32) com os quatro portões, `npm run smoke`, `smoke:mods`,
-`smoke:room`, `bench:ui` e `ui:fit`; as de aparelho e de sessão longa são de setembro, com a data na linha.
+Em 13/12/2026, os quatro portões confirmaram 2.539 testes em 135 arquivos, lint e build verdes,
+313,8 KB em português e 327,1 KB em inglês com gzip. Até o M36, use
+`SIZE_BUDGET_KB=350 npm run size` para reproduzir o limite do CI. A revisão do mesmo dia confirmou
+os testes do jogo, mods e encaixe e mediu 386 ms na pior ação de inventário. Os resultados de
+rede, sala e câmera abaixo são históricos, anteriores à revisão. Veja as pendências do M35 no §5.
+As demais medições são do fechamento do M32 ou da data indicada em cada linha.
 
 | | Valor | Orçamento | Fonte |
 |---|---|---|---|
@@ -187,6 +189,10 @@ relatos de campo estão no [histórico](15-historico.md)** — `grep` pelo marco
 | M25 | inglês num pacote à parte, telas raras num pedaço "depois", vozes de mob sob demanda, atlas de 512 camadas com duas páginas quando a GPU pede | `data/strings/pack.en.ts`, `ui/lategate.ts`, `audio/voicecache.ts`, `render/shaders/atlaspages.ts` |
 | M26 | fogueira, caldeirão, lanterna, vaso, moldura de item, tronco descascado, terracota e concreto nas 16 cores — 44 blocos, todos linha de tabela | `data/cozy.ts`, `game/campfire.ts`, `game/cozy.ts`, `world/mesh/cozyshape.ts` |
 | M32 | ver abaixo | — |
+| M33 ⬜ | proteger a última gravação válida e recuperar tentativas interrompidas | `main.ts`, `game/savegame.ts`, `save/`, `world/pipeline.ts` |
+| M34 ⬜ | conservar itens em trânsito e corrigir fabricação e empilhamento | `game/playersave.ts`, `game/inventory.ts`, `game/workbench.ts` |
+| M35 ⬜ | validar atualizações offline e diagnosticar a sala local | `public/sw.js`, `net/link.ts`, `net/savecadence.ts`, `scripts/smoke-*.mjs` |
+| M36 ⬜ | medir autosave, tratar falhas dos workers e alinhar o orçamento local | `save/db.ts`, `main.ts`, `world/pipeline.ts`, `scripts/size-report.mjs` |
 
 ### M32 — Interface nova ✅ — 2026-10-20
 
@@ -283,8 +289,20 @@ Bugs de marcos fechados corrigidos depois, desde 2026-09-27. **Os de antes (≈1
 
 ## 5. Pendências abertas
 
-Só o que está aberto, **conferido em 2026-10-19** (no código, quando dá; o que é de aparelho vem do
-registro de campo). O que fechou está no histórico.
+### Estabilização · revisão de 13/12/2026
+
+Os [19 achados e seus critérios de aceite](14-roadmap.md#estabilização-antes-do-m27) estão
+distribuídos pelos quatro marcos abaixo. Os 15 testes adicionais da revisão rodaram numa cópia
+isolada e ficam fora da contagem da suíte do projeto.
+
+| Marco | Pendência e evidência |
+|---|---|
+| M33 | Em testes com falhas simuladas, a leitura interrompida de um baú permitiu gravar uma lista vazia e a troca de dimensão devolveu terreno da origem. Também há pendências nas filas de escrita, no mapa, na recuperação e na importação. |
+| M34 | No Chromium, sumiram três diamantes no cursor após recarregar. Com espaço para uma tábua, Shift entregou uma e manteve o tronco. Conferir também bancada e nomes de pilhas. |
+| M35 | Com HTTP 503 no worker, a atualização descartou o cache funcional. Dois testes de rede procuram o botão antigo. A câmera simulada passou com o seletor ajustado. A conexão ficou inconclusiva neste ambiente, com códigos sem candidatos locais. A assinatura do inventário do convidado ignora nomes. |
+| M36 | O autosave mede o mundo inteiro, a exclusão deixa cópias de emergência e o limite local de tamanho ainda é 60 KB. Medir o custo, tratar falhas dos workers e separar a abertura de mundo. |
+
+As pendências anteriores seguem abaixo, com as verificações de outubro e os registros de campo.
 
 ### De código — conferidas no código
 
@@ -295,7 +313,7 @@ registro de campo). O que fechou está no histórico.
 | O convidado não liga sozinho os mods do anfitrião: recusa com a lista | `net/guest.ts` (`HELLO` com `activeModIds`) | M30 |
 | O teto de mobs por categoria é um só para a sala | `entity/spawn.ts` | M30 |
 | O convidado não vê mob pegando fogo (`fireTicks` não viaja) | `net/mobsync.ts` | M30 |
-| O convidado que cai sem `BYE` perde até 10 s de **posição** (o inventário sai a cada mudança desde o M23) | `net/savecadence.ts` | — |
+| O convidado que cai sem `BYE` perde até 10 s de **posição** (a conferência do inventário a cada segundo ignora mudanças só de nome, previstas no M35) | `net/savecadence.ts` | — |
 | O convidado não atravessa portal sozinho: a sala segue o anfitrião — desvio consciente do doc 14 | `net/dimensionsync.ts` | — (decisão) |
 | Mod não tem tabela de mob, som, estrutura nem conquista; nem uso de item próprio, nem ouvinte de `world.setBlock` | `mods/types.ts` | quando o primeiro mod pedir |
 | Tirar um mod de um mundo de propósito não existe: o mundo pede os mods do último save | `mods/worldmods.ts` | — |
@@ -350,7 +368,15 @@ Estão nos comentários dos módulos; os que mudam o que o jogador vê:
 
 ## 6. Próximo passo recomendado
 
-**De código: o M27** (bichos, doc 14): cavalo com sela pelo sistema de veículos, gato, coelho,
+**Próximo trabalho de código — M33.** Seguir o [roadmap](14-roadmap.md#estabilização-antes-do-m27).
+
+1. Reproduzir a falha de leitura de um baú com três diamantes. Impedir que uma restauração
+   incompleta grave por cima do mundo e permitir nova tentativa.
+2. Testar a troca de dimensão com falha na origem e a gravação concorrente de colunas.
+3. Cobrir mapa, confirmação de gravação, quarentena e importação. Depois do M33, seguir na
+   ordem M34 → M35 → M36.
+
+**Após a estabilização, retomar o M27** (bichos, doc 14). Cavalo com sela pelo sistema de veículos, gato, coelho,
 peixes vivos, guia e etiqueta de nome. O aceite pede o tick de 20 mobs sem regressão e as vozes
 novas dentro do orçamento de áudio do M25 — que já as gera sob demanda. Folga hoje: 268 camadas,
 36,2 KB de bundle em português, 1,04 MB de áudio no pico. Tela nova (a do cavalo, por exemplo) segue as

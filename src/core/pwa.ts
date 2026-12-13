@@ -22,7 +22,7 @@ export function registerServiceWorker(): PwaHandle {
   /*
    * Nunca em desenvolvimento.
    *
-   * O SW usa stale-while-revalidate, então em dev ele serve os módulos antigos
+   * O SW fixa os módulos de cada versão, então em dev ele serviria arquivos antigos
    * do cache e o navegador roda código que já não existe — um sintoma
    * particularmente traiçoeiro, porque o build e os testes passam. Em dev
    * também removemos um SW que tenha ficado registrado de um build anterior.

@@ -16,7 +16,7 @@
  */
 
 import {
-  midOf, sdpFromSignal, signalFromSdp, type CandidateKind, type Signal,
+  candidatesOf, midOf, sdpFromSignal, signalFromSdp, type CandidateKind, type Signal,
 } from './signal';
 import { LinkHealth } from './linkhealth';
 
@@ -119,20 +119,29 @@ export class Link {
   /** Anfitrião: cria a oferta e espera os candidatos. */
   static async host(): Promise<{ link: Link; offer: Signal }> {
     const link = new Link();
-    await link.pc.setLocalDescription(await link.pc.createOffer());
-    await link.gathered();
-    const sdp = link.pc.localDescription?.sdp ?? '';
-    link.localMid = midOf(sdp);
-    return { link, offer: signalFromSdp(sdp, 'offer') };
+    return { link, offer: await link.prepare() };
   }
 
   /** Convidado: aplica a oferta lida e cria a resposta. */
   static async guest(offer: Signal): Promise<{ link: Link; answer: Signal }> {
     const link = new Link();
-    await link.pc.setRemoteDescription({ type: 'offer', sdp: sdpFromSignal(offer, '0') });
-    await link.pc.setLocalDescription(await link.pc.createAnswer());
-    await link.gathered();
-    return { link, answer: signalFromSdp(link.pc.localDescription?.sdp ?? '', 'answer') };
+    return { link, answer: await link.prepare(offer) };
+  }
+
+  private async prepare(offer?: Signal): Promise<Signal> {
+    try {
+      if (offer !== undefined) {
+        await this.pc.setRemoteDescription({ type: 'offer', sdp: sdpFromSignal(offer, '0') });
+      }
+      await this.pc.setLocalDescription(offer === undefined ? await this.pc.createOffer() : await this.pc.createAnswer());
+      await this.gathered();
+      const sdp = this.pc.localDescription?.sdp ?? '';
+      this.localMid = midOf(sdp);
+      return signalFromSdp(sdp, offer === undefined ? 'offer' : 'answer');
+    } catch (error) {
+      this.close();
+      throw error;
+    }
   }
 
   /** Anfitrião: aplica a resposta do convidado. A ligação começa a fechar aqui. */
@@ -235,7 +244,7 @@ export class Link {
           done('complete');
           return;
         }
-        if (!/ udp /i.test(e.candidate.candidate)) return;
+        if (candidatesOf(`a=${e.candidate.candidate}`).length === 0) return;
         clearTimeout(quiet);
         quiet = setTimeout(() => done('quiet'), GATHER_QUIET_MS);
       };

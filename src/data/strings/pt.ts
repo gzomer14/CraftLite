@@ -240,6 +240,8 @@ export const PT = {
   'net.sleep_waiting': 'Na cama: {0} de {1}. A noite passa quando todos deitarem.',
   'net.refused_closed': 'A sala foi fechada.',
   'net.refused_kicked': 'O anfitrião tirou você da sala.',
+  'net.no_address': 'O navegador não encontrou um endereço local. Confira o Wi-Fi e a permissão de acesso à rede local.',
+  'net.retry': 'Tentar de novo',
   'net.failed': 'Os aparelhos não se ligaram. Os dois estão na mesma rede Wi-Fi? Rede de visitante costuma isolar os aparelhos entre si.',
   'net.connected': 'Na sala! O mundo é do anfitrião.',
   'net.connection_lost': 'A ligação com o anfitrião caiu. Voltando ao título…',

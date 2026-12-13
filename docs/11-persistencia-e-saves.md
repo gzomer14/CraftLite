@@ -107,8 +107,10 @@ se não der para migrar, abrir em modo somente-leitura e avisar.
 
 ## 7. Service Worker / offline
 
-- Cachear o app shell (HTML, JS, CSS) com estratégia **stale-while-revalidate**.
-- Versionar o cache pelo hash do build; limpar caches antigos no `activate`.
+- Instalar HTML, módulos, worker de terreno, idiomas e telas juntos em um cache por build.
+  Se algum download falhar, manter a versão ativa. Limpar as antigas só no `activate`.
+- Servir o jogo do cache da versão ativa, inclusive em links com parâmetros. Reservar
+  **stale-while-revalidate** para arquivos opcionais, como os mods.
 - Manifest PWA com ícones (gerados por código, ver doc 13), `display: fullscreen`,
   `orientation: landscape`, `theme_color`.
 - Ao detectar nova versão, mostrar toast "Atualização disponível — recarregar".

@@ -21,7 +21,7 @@ import { Link, type PairInfo } from './link';
 import { PROBE_TEXT } from './probetext';
 import { encodeQr, paintQr } from './qr';
 import { canScan, scanQr } from './scan';
-import { decodeSignal, encodeSignal, type Signal } from './signal';
+import { decodeSignal, encodeSignal, NoLocalCandidatesError, type Signal } from './signal';
 
 const T = PROBE_TEXT[navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en'];
 const PROBE_VERSION = 1;
@@ -163,12 +163,22 @@ function readCode(expect: Signal['role'], use: (signal: Signal) => void): void {
   app.append(area, button(expect === 'answer' ? T.connect : T.next, () => apply(area.value)), error);
 }
 
+function preparationError(error: unknown, retry: () => void): void {
+  clear();
+  const local = error instanceof NoLocalCandidatesError;
+  const message = el('p', local ? T.noAddress : T.failed, 'error');
+  if (local) message.dataset.noCandidates = '';
+  app.append(message, button(T.retry, retry, 'primary'), button(T.again, start));
+}
+
 async function hostFlow(): Promise<void> {
   clear();
   const status = el('p', T.preparing);
   app.append(el('h1', T.host), status);
   const report: Report = baseReport('host');
-  const { link, offer } = await Link.host();
+  const prepared = await Link.host().catch((error: unknown) => preparationError(error, () => void hostFlow()));
+  if (prepared === undefined) return;
+  const { link, offer } = prepared;
   const offerBytes = encodeSignal(offer);
   report.offerBytes = offerBytes.length;
   report.candidates = { local: offer.candidates.map((c) => c.kind), remote: [] };
@@ -202,30 +212,30 @@ async function hostFlow(): Promise<void> {
 function guestFlow(): void {
   clear();
   app.append(el('h1', T.guest), el('p', T.guestRead));
-  const report: Report = baseReport('guest');
-  readCode('offer', (offer) => {
-    void (async () => {
-      clear();
-      const status = el('p', T.preparing);
-      app.append(el('h1', T.guest), status);
-      const { link, answer } = await Link.guest(offer);
-      const answerBytes = encodeSignal(answer);
-      report.offerBytes = encodeSignal(offer).length;
-      report.answerBytes = answerBytes.length;
-      report.candidates = { local: answer.candidates.map((c) => c.kind), remote: offer.candidates.map((c) => c.kind) };
-      const began = performance.now();
-      status.textContent = T.guestShow;
-      showCode(answerBytes);
-      app.append(el('p', T.waiting, 'muted'));
-      link.onOpen = () => {
-        report.connectMs = Math.round(performance.now() - began);
-        void connected(link, report, false);
-      };
-      link.onClose = () => failed(link, report);
-    })().catch((e: unknown) => {
-      app.append(el('p', String(e), 'error'));
-    });
-  });
+  readCode('offer', (offer) => void answerOffer(offer));
+}
+
+async function answerOffer(offer: Signal): Promise<void> {
+  const report = baseReport('guest');
+  clear();
+  const status = el('p', T.preparing);
+  app.append(el('h1', T.guest), status);
+  const prepared = await Link.guest(offer).catch((error: unknown) => preparationError(error, () => void answerOffer(offer)));
+  if (prepared === undefined) return;
+  const { link, answer } = prepared;
+  const answerBytes = encodeSignal(answer);
+  report.offerBytes = encodeSignal(offer).length;
+  report.answerBytes = answerBytes.length;
+  report.candidates = { local: answer.candidates.map((c) => c.kind), remote: offer.candidates.map((c) => c.kind) };
+  const began = performance.now();
+  status.textContent = T.guestShow;
+  showCode(answerBytes);
+  app.append(el('p', T.waiting, 'muted'));
+  link.onOpen = () => {
+    report.connectMs = Math.round(performance.now() - began);
+    void connected(link, report, false);
+  };
+  link.onClose = () => failed(link, report);
 }
 
 // --- depois de ligar ---------------------------------------------------------

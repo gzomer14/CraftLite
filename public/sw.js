@@ -1,9 +1,9 @@
 /**
  * Service worker do CraftLite (doc 11 §7).
  *
- * Estratégia **stale-while-revalidate** no app shell: responde do cache na hora
- * (o jogo abre offline e instantâneo) e busca a versão nova em segundo plano.
- * O cache é versionado pelo build; `activate` limpa os antigos.
+ * O HTML e os módulos formam uma versão só. Revalidar o HTML isoladamente
+ * poderia apontar o jogo offline para módulos que ainda não foram instalados.
+ * Só os extras (como mods) são revalidados em segundo plano.
  *
  * Só entra em cache o que é do próprio site. Requisição de terceiro passa
  * direto — o jogo não tem nenhuma, e cachear às cegas é como se acumula lixo.
@@ -24,17 +24,33 @@ const CACHE = `craftlite-${VERSION}`;
 const ASSETS = self.__CRAFTLITE_ASSETS__ || [];
 const SHELL = ['./', './index.html', './manifest.webmanifest', ...ASSETS];
 
+const urls = SHELL.map((path) => new URL(path, self.registration.scope).href);
+const shell = new Set(urls);
+
+async function install() {
+  // Um sw.js copiado sem a injeção do build não pode substituir o jogo.
+  if (ASSETS.length === 0) throw new Error('Lista de arquivos ausente');
+  const cache = await caches.open(CACHE);
+  try {
+    // addAll é atômico. Um 503 ou erro de escrita rejeita o install inteiro.
+    await cache.addAll(urls.map((url) => new Request(url, { cache: 'reload' })));
+    // Alguns servidores devolvem a página de erro com status 200.
+    for (const url of urls) {
+      if (!url.endsWith('.js')) continue;
+      const response = await cache.match(url);
+      if (!/javascript|ecmascript/i.test(response?.headers.get('Content-Type') ?? '')) {
+        throw new Error(`Módulo inválido: ${url}`);
+      }
+    }
+  } catch (error) {
+    await caches.delete(CACHE);
+    throw error;
+  }
+  await self.skipWaiting();
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      // Um `addAll` falha inteiro se **um** item falhar, e aí o jogo fica sem
-      // precache nenhum. Item a item, o que der certo fica.
-      .then((cache) => Promise.all(
-        SHELL.map((url) => cache.add(url).catch(() => undefined)),
-      ))
-      .catch(() => undefined)
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(install());
 });
 
 self.addEventListener('activate', (event) => {
@@ -55,6 +71,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Parâmetros como a semente não mudam o arquivo servido.
+  const key = url.origin + url.pathname;
+  if (shell.has(key)) {
+    event.respondWith(caches.match(key, { cacheName: CACHE }).then((cached) => cached ?? fetch(request)));
+    return;
+  }
   event.respondWith(staleWhileRevalidate(request));
 });
 

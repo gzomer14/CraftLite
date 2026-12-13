@@ -15,6 +15,7 @@ import { createServer } from 'node:http';
 import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
+import { clickButton as clicar, waitCode } from './smoke-pairing.mjs';
 import { conectar } from './cdp.mjs';
 import { chromeBin, chromeFlags } from './chrome.mjs';
 
@@ -45,12 +46,6 @@ async function ate(cdp, expressao, limite = 30000) {
   }
   throw new Error(`tempo esgotado esperando: ${expressao.slice(0, 80)}`);
 }
-const clicar = (texto) => `(() => {
-  const b = [...document.querySelectorAll('button')].find((x) => x.textContent.startsWith(${JSON.stringify(texto)}));
-  if (b === undefined) return false;
-  b.click();
-  return true;
-})()`;
 
 function abrirChrome(porta, url, extra) {
   return spawn(chromeBin(), [...chromeFlags(),
@@ -127,9 +122,9 @@ try {
   chromes.push(abrirChrome(9361, url, []));
   host = await conectar(9361);
   await host.enviar('Runtime.enable');
-  await ate(host, "document.querySelectorAll('button').length >= 2");
+  await ate(host, "document.querySelector('#app h1') !== null");
   await host.avaliar(clicar('Abrir a sala'));
-  const oferta = await ate(host, "document.querySelector('.code')?.textContent ?? false");
+  const oferta = await waitCode(host);
   // O QR como a página o desenhou: o canvas, em cinza.
   const qr = JSON.parse(await host.avaliar(`(() => {
     const c = document.querySelector('canvas');
@@ -147,15 +142,15 @@ try {
   ]));
   guest = await conectar(9362);
   await guest.enviar('Runtime.enable');
-  await ate(guest, "document.querySelectorAll('button').length >= 2");
+  await ate(guest, "document.querySelector('#app h1') !== null");
   const semDetector = await guest.avaliar("typeof BarcodeDetector === 'undefined'");
-  await guest.avaliar(clicar('Jogar junto'));
+  await guest.avaliar(clicar('Entrar numa sala'));
   const botao = await ate(guest, `[...document.querySelectorAll('button')].some((b) => b.textContent.startsWith('Ler com a câmera'))`, 10000);
   passo('o convidado tem o botão da câmera, sem BarcodeDetector', botao === true && semDetector === true);
 
   const t0 = Date.now();
   await guest.avaliar(clicar('Ler com a câmera'));
-  const resposta = await ate(guest, "document.querySelector('.code')?.textContent ?? false", 30000);
+  const resposta = await waitCode(guest);
   passo('o leitor próprio lê o QR inclinado e borrado, e a resposta aparece', resposta.length > 40, `${Date.now() - t0} ms`);
   console.log(`\nsmoke da câmera: ${passos.length} passos, todos verdes`);
 } catch (e) {

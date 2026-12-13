@@ -38,6 +38,8 @@ export interface ProbeText {
   loss: string;
   speed: string;
   pair: string;
+  noAddress: string;
+  retry: string;
   failed: string;
   hints: string;
   report: string;
@@ -77,6 +79,8 @@ export const PROBE_TEXT: Readonly<Record<'pt' | 'en', ProbeText>> = {
     loss: 'Pacotes rápidos perdidos',
     speed: 'Velocidade',
     pair: 'Caminho',
+    noAddress: 'O navegador não encontrou um endereço local. Confira o Wi-Fi e a permissão de acesso à rede local.',
+    retry: 'Tentar de novo',
     failed: 'Os aparelhos não se ligaram.',
     hints: 'Confira: os dois estão na mesma rede Wi-Fi (não em dados móveis)? A rede é de visitante? Redes de visitante costumam isolar os aparelhos entre si. Um dos aparelhos está com VPN?',
     report: 'Relatório',
@@ -114,6 +118,8 @@ export const PROBE_TEXT: Readonly<Record<'pt' | 'en', ProbeText>> = {
     loss: 'Fast packets lost',
     speed: 'Speed',
     pair: 'Path',
+    noAddress: 'The browser found no local address. Check Wi-Fi and permission to access the local network.',
+    retry: 'Try again',
     failed: 'The devices did not connect.',
     hints: 'Check: are both on the same Wi-Fi network (not mobile data)? Is it a guest network? Guest networks usually isolate devices from each other. Is either device on a VPN?',
     report: 'Report',

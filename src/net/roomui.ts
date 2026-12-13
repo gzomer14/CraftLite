@@ -13,7 +13,7 @@ import { t, tf } from '../core/i18n';
 import { decodeCode, encodeCode, groupCode } from './base32';
 import { encodeQr, paintQr } from './qr';
 import { canScan, scanQr } from './scan';
-import { decodeSignal, encodeSignal, type Signal } from './signal';
+import { decodeSignal, encodeSignal, NoLocalCandidatesError, type Signal } from './signal';
 import { MAX_NAME, playerName, setPlayerName } from './identity';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = ''): HTMLElementTagNameMap[K] {
@@ -40,6 +40,13 @@ function injectStyle(): void {
 .net-list span{flex:1}
 `;
   document.head.appendChild(css);
+}
+
+function preparationError(error: unknown): HTMLParagraphElement {
+  const local = error instanceof NoLocalCandidatesError;
+  const message = el('p', local ? t('net.no_address') : t('net.failed'), 'net-error');
+  if (local) message.dataset.noCandidates = '';
+  return message;
 }
 
 /** QR grande, o código em texto e *Copiar*. */
@@ -188,7 +195,8 @@ export class HostPanel {
     try {
       offer = await this.actions.invite();
     } catch (e) {
-      status.textContent = String(e);
+      this.invitation.replaceChildren(preparationError(e),
+        menuRow(menuButton(t('net.retry'), () => void this.newInvite(), 'primary')));
       return;
     }
     status.remove();
@@ -276,7 +284,9 @@ export class JoinPanel {
     try {
       answer = await this.actions.answer(offer, name);
     } catch (e) {
-      this.fail(String(e));
+      this.body.replaceChildren(preparationError(e),
+        menuRow(menuButton(t('net.retry'), () => void this.second(offer, name), 'primary'),
+          menuButton(t('net.cancel'), () => this.actions.cancel())));
       return;
     }
     preparing.remove();

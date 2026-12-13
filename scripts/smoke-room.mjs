@@ -21,6 +21,7 @@ import { createServer } from 'node:http';
 import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
+import { clickButton as clicar, waitCode } from './smoke-pairing.mjs';
 import { conectar } from './cdp.mjs';
 import { chromeBin, chromeFlags } from './chrome.mjs';
 
@@ -136,12 +137,12 @@ try {
   await host.avaliar("window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })), true");
   await ate(host, "__smoke.visivel('pause-menu')", 10000);
   await host.avaliar("__smoke.botao(__smoke.tela('pause-menu'), 'Abrir para a rede local').click(), true");
-  const oferta = await ate(host, "__smoke.visivel('room-screen') && document.querySelector('#room-screen .net-code')?.textContent", 20000);
+  // 3. O convidado: título → Jogar junto → cola o código → Continuar.
+  await guest.avaliar(clicar('Jogar junto', "__smoke.tela('title-screen')"));
+  await ate(guest, "__smoke.visivel('join-screen') && document.querySelector('#join-screen textarea') !== null", 20000);
+  const oferta = await waitCode(host, '#room-screen');
   passo('a pausa abre a sala e mostra o código', oferta.length > 40, `${oferta.replace(/-/g, '').length} caracteres`);
 
-  // 3. O convidado: título → Jogar junto → cola o código → Continuar.
-  await guest.avaliar("__smoke.botao(__smoke.tela('title-screen'), 'Jogar junto').click(), true");
-  await ate(guest, "__smoke.visivel('join-screen') && document.querySelector('#join-screen textarea') !== null", 20000);
   await guest.avaliar(`(() => {
     const tela = __smoke.tela('join-screen');
     tela.querySelector('input').value = 'Visita';
@@ -149,7 +150,7 @@ try {
     __smoke.botao(tela, 'Continuar').click();
     return true;
   })()`);
-  const resposta = await ate(guest, "document.querySelector('#join-screen .net-code')?.textContent", 20000);
+  const resposta = await waitCode(guest, '#join-screen');
   passo('o convidado lê o código da sala e mostra a resposta', resposta.length > 40);
 
   // 4. O anfitrião cola a resposta → Conectar.
@@ -383,6 +384,21 @@ try {
   })()`, 60000).catch(() => false);
   passo('e na volta, os dois na superfície', deVolta === true);
 
+  // 12b. Só os nomes mudam. A conferência de inventário precisa antecipar o save de 10 s.
+  for (const names of [['Casa', 'Vila'], ['Vila', 'Casa']]) {
+    await guest.avaliar(`(() => {
+      const { session, items } = window.__craftlite;
+      ${JSON.stringify(names)}.forEach((name, i) => {
+        session.inventory.set(6 + i, { item: items.get('oak_planks').id, count: 1, damage: 0, name });
+      });
+    })()`);
+    await ate(host, `(() => {
+      const names = window.__craftliteNet.room().guests[0]?.record?.names;
+      return names?.[6] === '${names[0]}' && names?.[7] === '${names[1]}';
+    })()`, 8000);
+  }
+  passo('o anfitrião recebe a troca das pilhas nomeadas durante a partida', true);
+
   // 13. O convidado guarda um item e sai pelo menu: fica no mundo do anfitrião.
   const idConvidado = await guest.avaliar(`(() => {
     window.__craftlite.session.inventory.set(8, { item: window.__craftlite.items.get('diamond').id, count: 7, damage: 0 });
@@ -394,9 +410,12 @@ try {
   await ate(host, "window.__craftliteNet.room().guests.length === 0", 20000);
   const guardado = JSON.parse(await ate(host, `(async () => {
     const r = await window.craftlite.save.loadPlayerRecord(${JSON.stringify(idConvidado)});
-    return r === undefined ? '' : JSON.stringify({ diamantes: r.inventory[8 * 3 + 1], mundo: r.worldId === window.craftlite.meta.id });
+    return r === undefined ? '' : JSON.stringify({
+      diamantes: r.inventory[8 * 3 + 1], mundo: r.worldId === window.craftlite.meta.id, nomes: r.names?.slice(6, 8),
+    });
   })()`, 20000));
-  passo('o convidado sai e fica guardado no mundo do anfitrião, com o inventário', guardado.diamantes === 7 && guardado.mundo,
+  passo('o convidado sai e fica guardado no mundo do anfitrião, com o inventário', guardado.diamantes === 7 && guardado.mundo
+    && guardado.nomes?.join(',') === 'Vila,Casa',
     JSON.stringify(guardado));
 
   // 14. Nada do mundo no banco do convidado.

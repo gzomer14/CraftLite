@@ -11,7 +11,7 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { dirname, join, normalize, relative, sep } from 'path';
 import { crc16, decodeCode, encodeCode, groupCode } from '../src/net/base32';
 import {
-  candidatesOf, decodeSignal, encodeSignal, ipv6Bytes, midOf, sdpFromSignal, signalFromSdp,
+  NoLocalCandidatesError, candidatesOf, decodeSignal, encodeSignal, ipv6Bytes, midOf, sdpFromSignal, signalFromSdp,
 } from '../src/net/signal';
 import {
   alignmentPositions, dataCodewords, encodeQr, formatBits, interleave, rsRemainder,
@@ -69,6 +69,23 @@ describe('código em texto', () => {
 });
 
 describe('sinalização compacta', () => {
+  it.each(['offer', 'answer'] as const)('não publica %s sem endereço UDP local', (role) => {
+    const sdp = CHROME_OFFER.replace(/^a=candidate:.* udp .*$/gm, '');
+    expect(() => signalFromSdp(sdp, role)).toThrow(NoLocalCandidatesError);
+    expect(() => signalFromSdp(sdp.replace(' tcp ', ' udp ').replace('typ host', 'typ srflx'), role))
+      .toThrow(NoLocalCandidatesError);
+  });
+
+  it('descarta portas inválidas e endereços não especificados', () => {
+    const lines = ['0.0.0.0 42', ':: 42', '999.1.1.1 42', '192.168.1.1 0', '192.168.1.1 1.5'];
+    expect(candidatesOf(lines.map((pair) => `a=candidate:0 1 UDP 1 ${pair} typ host`).join('\n'))).toEqual([]);
+  });
+
+  it('recusa o código sem candidatos de uma versão antiga', () => {
+    const offer = signalFromSdp(CHROME_OFFER, 'offer');
+    expect(decodeSignal(encodeSignal({ ...offer, candidates: [] }))).toBeNull();
+  });
+
   it('lê a oferta do Chrome: credenciais, impressão digital e só candidatos UDP', () => {
     const offer = signalFromSdp(CHROME_OFFER, 'offer');
     expect(offer.ufrag).toBe('Xk9q');

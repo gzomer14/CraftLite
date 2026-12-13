@@ -10,6 +10,11 @@ import {
   MOVE_AWAY, MSG, PROTOCOL, PacketReader, PacketWriter, REFUSE, contentHash, readHello, readWelcome, writeHello, writeWelcome,
 } from '../src/net/protocol';
 import { MobPuppets, writeMobs, MOB_RADIUS } from '../src/net/mobsync';
+import { CHECK_EVERY, SaveCadence } from '../src/net/savecadence';
+import { snapshotPlayer, restorePlayer } from '../src/game/playersave';
+import { Player } from '../src/entity/player';
+import { Session } from '../src/game/session';
+import { itemId, makeStack } from '../src/data/items';
 import { HostRoom, REACH, type Guest } from '../src/net/host';
 import { localContent } from '../src/net/identity';
 import { Avatars } from '../src/net/avatars';
@@ -185,6 +190,7 @@ type Internals = {
   onMessage(g: Guest, bytes: Uint8Array, reliable: boolean): void;
   hello(g: Guest, h: ReturnType<typeof readHello>): Promise<void>;
   tick(): void;
+  drop(g: Guest): Promise<void>;
   memory: Map<string, { playerId: string; worldId: string; x: number }>;
 };
 
@@ -304,6 +310,37 @@ describe('o anfitrião', () => {
     await Promise.resolve();
     const record = (room as unknown as Internals).memory.get('aaaaaaaaaaaaaaaa');
     expect(record).toMatchObject({ worldId: 'mundo-1', playerId: 'aaaaaaaaaaaaaaaa', x: 7 });
+  });
+
+  it('a troca só de nomes é salva em 20 ticks e volta na reconexão sem BYE', async () => {
+    const { room } = setup();
+    const host = room as unknown as Internals;
+    const id = 'aaaaaaaaaaaaaaaa';
+    const { g } = await join(room, 'A', id);
+    const player = new Player(1, 64, 1);
+    const session = new Session(new World(42), player, {
+      onDeath() {}, onPickup() {}, onOpenScreen() {}, onDimensionChange() {},
+    });
+    const inv = session.inventory;
+    const named = (name: string) => ({ ...makeStack(itemId('oak_planks'), 1), name });
+    inv.set(0, named('Casa'));
+    inv.set(1, named('Vila'));
+    const cadence = new SaveCadence();
+    for (let i = 0; i < CHECK_EVERY; i++) cadence.tick(inv.slots, 0);
+    inv.set(0, named('Vila'));
+    inv.set(1, named('Casa'));
+    for (let i = 1; i < 20; i++) expect(cadence.tick(inv.slots, 0)).toBe(false);
+    expect(cadence.tick(inv.slots, 0)).toBe(true);
+    const json = JSON.stringify(snapshotPlayer(session, player, 'mundo-1', id));
+    host.onMessage(g, new PacketWriter().reset(MSG.SAVE).str(json).view8(), true);
+    await host.drop(g);
+    inv.set(0, null);
+    inv.set(1, null);
+    const { link } = await join(room, 'A', id);
+    const packet = new PacketReader(link.sent[0]);
+    expect(packet.u8()).toBe(MSG.WELCOME);
+    restorePlayer(session, player, JSON.parse(readWelcome(packet).saved));
+    expect([inv.get(0)?.name, inv.get(1)?.name]).toEqual(['Vila', 'Casa']);
   });
 
   it('pacote torto não derruba a sala', async () => {

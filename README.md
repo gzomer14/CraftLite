@@ -57,7 +57,12 @@ Na terceira volta, a sala passou a seguir o anfitrião entre dimensões: ele atr
 todos vão junto. O anfitrião mantém o mundo rodando em volta de cada convidado, e o boneco mostra
 o item na mão.
 
-**Próximos marcos (2026-10-19).** Uma avaliação geral, ao retomar o projeto, montou o roteiro
+**Próximas etapas (13/12/2026).** O [plano de estabilização](docs/14-roadmap.md#estabilização-antes-do-m27)
+começa pela integridade dos mundos e salvamentos (M33). Depois vêm inventário e fabricação (M34),
+estabilidade do PWA e multiplayer (M35) e otimização e manutenção técnica (M36). O M22 segue em
+paralelo com os testes em aparelhos reais. O próximo marco de conteúdo continua sendo Bichos (M27).
+
+**Roteiro de outubro (2026-10-19).** Uma avaliação geral, ao retomar o projeto, montou o roteiro
 M22–M31 no doc 14: validar em aparelho e declarar o MVP (M22), corrigir os defeitos que ela achou
 (M23), pôr a casa em ordem (M24), abrir folga de atlas, bundle e áudio (M25) e, com ela, conteúdo
 novo — fogueira e caldeirão, bichos, templos e fundo do mar, invasão de saqueadores (M26–M29) —,

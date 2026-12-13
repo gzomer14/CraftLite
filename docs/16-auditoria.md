@@ -12,6 +12,26 @@ e do README — elas não têm grid por arquivo porque o registro não existia a
 
 ---
 
+## 2026-12-13 17:34 UTC · Planejamento da estabilização do M33 ao M36
+
+**Pedido do usuário** — “Pode criar essas novas etapas então”, após a revisão de 13/12/2026.
+
+**Resultado.** Quatro marcos planejados com tarefas e critérios de aceite para os 19 achados.
+O M33 abre a sequência com a recuperação dos mundos. O M22 continua em paralelo e o M27
+retoma o conteúdo depois do M36. A implementação das correções permanece pendente.
+
+| Ação | Arquivo | O que mudou |
+|---|---|---|
+| `~` | `docs/14-roadmap.md` | Ordem de execução e critérios de aceite dos quatro marcos. |
+| `~` | `docs/15-status.md` | Panorama, métricas, pendências e próximo trabalho de código. |
+| `~` | `README.md` | Resumo do plano e link para o roadmap. |
+| `~` | `docs/16-auditoria.md` | Registro desta sessão de planejamento. |
+
+**Verificação.** Passaram os 2.539 testes em 135 arquivos, lint, build e orçamento de 350 KB.
+O jogo ficou em 313,8 KB em português e 327,1 KB em inglês com gzip.
+
+---
+
 ## 2026-10-20 10:48 · Em pé, o jogo não abre
 
 **Pedido:** *"O jogo me permite abrir ele, acessar os menus iniciais, opções, criar mundo, tudo com

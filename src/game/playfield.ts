@@ -84,6 +84,7 @@ export class Playfield {
     renderer.particles.setMode(particles === 'auto' ? preset.particles : particles);
     renderer.fogMode = settings.get('fog');
     renderer.applyFog();
+    renderer.terrain.waves = settings.get('waves');
     renderer.highContrastOutline = settings.get('highContrastOutline');
 
     // Distância de simulação: é o raio em que mob nasce e some (doc 07 §4).

@@ -41,6 +41,7 @@ export const EN: Readonly<Record<StringKey, string>> = {
   'opt.fov': 'Field of view',
   'opt.brightness': 'Brightness',
   'opt.dynamic_resolution': 'Dynamic resolution',
+  'opt.waves': 'Moving leaves and water',
   'opt.entity_shadows': 'Creature shadows',
   'opt.hand_item': 'Item in hand',
   'opt.camera_bob': 'View bobbing',

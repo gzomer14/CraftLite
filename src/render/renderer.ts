@@ -57,7 +57,7 @@ export class Renderer {
   readonly camera = new Camera();
   readonly chunks: ChunkRenderer;
 
-  private readonly terrain: TerrainPass;
+  readonly terrain: TerrainPass;
   /** Tint de grama, folha e água por bioma (M14); `null` no WebGL1. */
   readonly biomeTint: BiomeTint | null;
   private readonly sky: SkyPass;

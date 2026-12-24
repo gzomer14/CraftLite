@@ -14,6 +14,7 @@ import { defOf } from '../data/blocks';
 import { mobDef } from '../data/mobs';
 import { WORLD_HEIGHT } from '../world/chunk';
 import { createAabb, moveWithCollision, setAabbFromBase, type Aabb } from '../world/physics';
+import { CURRENT, CURRENT_PUSH, currentAt } from '../world/current';
 import type { World } from '../world/world';
 import { VillageState } from './villagestate';
 
@@ -368,6 +369,12 @@ export class MobStore {
     this.setFlag(i, FLAG_IN_WATER, inWater);
 
     this.steerToMoveTarget(i, def.speed, inWater);
+    if (inWater && def.traits.swims !== true && currentAt(
+      world, Math.floor(this.x[i]), Math.floor(this.y[i] + 0.1), Math.floor(this.z[i]),
+    )) {
+      this.vx[i] += CURRENT.x * CURRENT_PUSH;
+      this.vz[i] += CURRENT.z * CURRENT_PUSH;
+    }
 
     // Gravidade (lula flutua; ghast voa; galinha planeja).
     if (def.traits.flies === true) {

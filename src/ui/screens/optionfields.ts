@@ -118,6 +118,7 @@ export const VIDEO: readonly Field[] = [
   },
   { kind: 'toggle', key: 'dynamicResolution', label: t('opt.dynamic_resolution') },
   { kind: 'toggle', key: 'entityShadows', label: t('opt.entity_shadows') },
+  { kind: 'toggle', key: 'waves', label: t('opt.waves') },
   { kind: 'toggle', key: 'handItem', label: t('opt.hand_item') },
   { kind: 'toggle', key: 'cameraBob', label: t('opt.camera_bob') },
   { kind: 'toggle', key: 'showFps', label: t('opt.show_fps') },

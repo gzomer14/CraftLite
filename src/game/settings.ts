@@ -154,6 +154,8 @@ export interface Settings {
   subtitles: boolean;
   /** Sombra de entidade; desligada em T0 pelo preset. */
   entityShadows: boolean;
+  /** Folhas, plantas e água se mexendo; o T0 nem compila (`render/terrain.ts`). */
+  waves: boolean;
   /** Item na mão em primeira pessoa (doc 01 §191). */
   handItem: boolean;
   /** Dificuldade 0–3: pacífico, fácil, normal, difícil (doc 06 §10). */
@@ -227,6 +229,7 @@ const DEFAULTS: Settings = {
   uiVolume: 1,
   subtitles: false,
   entityShadows: true,
+  waves: true,
   handItem: true,
   difficulty: 2,
   // O padrão real do auto-pulo depende do aparelho; ver `touchDefaults`.
@@ -279,11 +282,11 @@ const GRAPHICS_PRESETS: Record<'fast' | 'fancy', Partial<Settings>> = {
    */
   fast: {
     clouds: 'off', particles: 'min', fog: 'near',
-    entityShadows: false, cameraBob: false,
+    entityShadows: false, waves: false, cameraBob: false,
   },
   fancy: {
     clouds: 'fancy', particles: 'all', fog: 'far',
-    entityShadows: true, cameraBob: true,
+    entityShadows: true, waves: true, cameraBob: true,
   },
 };
 

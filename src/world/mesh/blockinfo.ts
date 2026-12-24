@@ -184,6 +184,8 @@ export interface BlockTables {
    * se o bloco tem uma; a direção sai dos bits 0..2 do estado (`FRONT_FACE`).
    */
   texFront: Uint16Array;
+  /** 1 = planta presa ao chão, que balança; cana, trepadeira, teia e fogo não. */
+  sways: Uint8Array;
   hasFront: Uint8Array;
   tint: Uint8Array;
   emission: Uint8Array;
@@ -210,6 +212,7 @@ export function buildBlockTables(index: LayerIndex): BlockTables {
     texSide: new Uint16Array(n),
     texBottom: new Uint16Array(n),
     texFront: new Uint16Array(n),
+    sways: new Uint8Array(n),
     hasFront: new Uint8Array(n),
     tint: new Uint8Array(n),
     emission: new Uint8Array(n),
@@ -236,6 +239,8 @@ export function buildBlockTables(index: LayerIndex): BlockTables {
     tables.texSide[id] = layerOf(index, texOf(def, 'side'));
     tables.texBottom[id] = layerOf(index, texOf(def, 'bottom'));
     tables.texFront[id] = layerOf(index, texOf(def, 'front'));
+    tables.sways[id] = def.shape === 'cross' && def.sound === 'grass'
+      && !def.stackable && (def.support === 'below' || def.stages.length > 0) ? 1 : 0;
     tables.hasFront[id] = hasFrontTex(def) ? 1 : 0;
     tables.complex[id] = COMPLEX_BY_SHAPE[def.shape] ?? CPLX_NONE;
     tables.shape[id] = SHAPE_ID_BY_NAME[def.shape] ?? SHAPE_NONE;

@@ -13,7 +13,7 @@
 import { describe, expect, it } from 'vitest';
 import { MeshBuilder } from '../src/render/mesh';
 import {
-  FACE_NEG_X, FACE_NEG_Z, FACE_POS_X, FACE_POS_Y, FACE_POS_Z,
+  FACE_NEG_X, FACE_NEG_Z, FACE_POS_X, FACE_PLANT, FACE_POS_Y, FACE_POS_Z,
 } from '../src/render/vertex';
 import { GreedyMesher, NB_SIDE, nbIndex } from '../src/world/mesh/greedy';
 import { buildBlockTables } from '../src/world/mesh/blockinfo';
@@ -84,8 +84,8 @@ describe('faces de pé mostram o desenho em pé', () => {
       const out = meshOne(name);
       const mesh = out.cutout!;
       const verts = readVertices(mesh.vertices, mesh.vertexCount);
-      // A cruz usa a face +Y só pela sombra — é de pé mesmo assim.
-      expect(verts[0].face).toBe(FACE_POS_Y);
+      // A face da cruz é só um rótulo (luz de +Y, e é o que balança) — é de pé.
+      expect(verts[0].face, name).toBe(FACE_PLANT);
       expectTopIsRowZero(verts, name);
     }
   });

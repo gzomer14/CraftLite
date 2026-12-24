@@ -18,8 +18,13 @@ import type { Mat4 } from '../core/math';
 const UNIFORMS = [
   'uViewProj', 'uChunkOrigin', 'uDayFactor', 'uMinSkyLight',
   'uAtlas', 'uAtlasTiles', 'uFogColor', 'uFogDensity', 'uTints', 'uMediumTint',
-  'uClimate', 'uColormap', 'uClimateInv', 'uBiomeTint', 'uAtlasHigh', 'uAtlasSplit',
+  'uClimate', 'uColormap', 'uClimateInv', 'uBiomeTint', 'uAtlasHigh', 'uAtlasSplit', 'uWave',
 ] as const;
+
+/** O tempo das ondas dá a volta aqui (s): todas as frequências fecham em 20π. */
+const WAVE_PERIOD = 20 * Math.PI;
+/** Quanto a ponta da planta anda, em blocos. */
+const WAVE_AMPLITUDE = 0.06;
 
 /** Unidades de textura do tint de bioma; o atlas fica na 0. */
 const CLIMATE_UNIT = 1;
@@ -44,21 +49,25 @@ export class TerrainPass {
   private readonly uCutout: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
   private active: WebGLProgram | null = null;
 
+  /** Folha, planta e água se mexem? Sem efeito no T0 e no WebGL1 (`WAVE`). */
+  waves = false;
+
   /** Contadores lidos pelo overlay de debug — atualizados sem alocar. */
   drawCalls = 0;
   vertices = 0;
 
-  constructor(ctx: GlContext, atlas: Atlas, biomeTint: BiomeTint | null = null, turnGrass = false) {
+  constructor(ctx: GlContext, atlas: Atlas, biomeTint: BiomeTint | null = null, rich = false) {
     this.ctx = ctx;
     this.atlas = atlas;
     this.biomeTint = biomeTint;
     const use300 = ctx.gl2 !== null;
     const vs = withDefines(
-      use300 ? TERRAIN_VS_300 : TERRAIN_VS_100, biomeTint !== null ? ['BIOME_TINT'] : [],
+      use300 ? TERRAIN_VS_300 : TERRAIN_VS_100,
+      [...(biomeTint !== null ? ['BIOME_TINT'] : []), ...(rich && use300 ? ['WAVE'] : [])],
     );
     // O giro da grama é só do programa opaco: no de recorte, a mesma face e o
     // mesmo tint são a grama alta, que perderia o desenho.
-    const turn = turnGrass && use300 ? ['GRASS_TURN'] : [];
+    const turn = rich && use300 ? ['GRASS_TURN'] : [];
     // Duas páginas de atlas (M25): só quando a GPU não aceita todas as camadas num array.
     const fs = withDefines(use300 ? TERRAIN_FS_300 : TERRAIN_FS_100, atlas.defines);
 
@@ -94,6 +103,13 @@ export class TerrainPass {
     // A tabela de tints é fixa; subir a cada `begin` custa 60 floats, três vezes
     // por quadro — mais barato que guardar estado por programa.
     gl.uniform3fv(u.uTints, TINT_COLORS);
+    if (u.uWave !== null) {
+      const time = this.waves ? (performance.now() / 1000) % WAVE_PERIOD : 0;
+      gl.uniform4f(
+        u.uWave, Math.sin(time * 0.2) * 0.5, Math.sin(time * 0.3) * 0.5, time,
+        this.waves ? WAVE_AMPLITUDE : 0,
+      );
+    }
     const tint = this.biomeTint;
     if (tint !== null) {
       tint.bind(CLIMATE_UNIT, COLORMAP_UNIT);

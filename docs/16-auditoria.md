@@ -12,6 +12,35 @@ e do README — elas não têm grid por arquivo porque o registro não existia a
 
 ---
 
+## 2026-12-24 18:15 UTC · Melhorias do relatório, 3 de 4: as ideias novas
+
+**Pedido do usuário** — “Pode seguir com todas as melhorias levantadas no documento, gostei delas”.
+
+**Resultado.** Agachar segura na borda, a água corrente leva quem está nela, o item boia, e folha,
+planta e água se mexem. Pensado para o T0: a física nova só roda em quem está agachado ou na água, e
+o movimento do desenho nem entra no shader dele.
+
+| Ação | Arquivo | O que mudou |
+|---|---|---|
+| `+` | `src/world/current.ts` | Para onde a água de uma célula corre. |
+| `~` | `src/world/physics.ts` | `hasFloorUnder`. |
+| `~` | `src/entity/player.ts` | Segura na borda; correnteza. |
+| `~` | `src/entity/itementity.ts` | O item boia e deriva. |
+| `~` | `src/entity/mobstore.ts`, `src/entity/boat.ts` | Correnteza. |
+| `~` | `src/render/terrain.ts`, `src/render/shaders/terrain.glsl.ts`, `src/render/renderer.ts` | `WAVE`: folha, planta e água em movimento. |
+| `~` | `src/render/vertex.ts`, `src/world/mesh/complex.ts`, `src/world/mesh/blockinfo.ts` | Rótulo de face da planta que balança. |
+| `~` | `src/game/settings.ts`, `src/game/playfield.ts`, `src/ui/screens/optionfields.ts`, `src/data/strings/pt.ts`, `src/data/strings/en.ts` | Opção de Vídeo `waves`. |
+| `+` | `tests/motion.test.ts` | 17 casos. |
+| `~` | `tests/texorientation.test.ts` | A cruz tem rótulo próprio. |
+| `~` | `README.md`, `docs/14-roadmap.md`, `docs/15-status.md`, `docs/16-auditoria.md` | Métricas, M31 e esta sessão. |
+
+**Verificação.** 2.707 testes em 142 arquivos, lint, build e orçamento (324,6 KB em português, 338,1 KB
+em inglês); `npm run smoke` e `npm run ui:fit` (27 telas em dois tamanhos). No Chromium, nível médio:
+planta e água se mexem com a opção ligada e param com ela desligada, e a corrente leva o jogador.
+Nada foi visto em aparelho.
+
+---
+
 ## 2026-12-24 18:12 UTC · Dois bugs achados ao fazer a correnteza
 
 **Pedido do usuário** — o mesmo da sessão seguinte (“Pode seguir com todas as melhorias levantadas no

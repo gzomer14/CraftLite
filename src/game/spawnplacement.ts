@@ -111,6 +111,8 @@ function standAtBed(session: Session): boolean {
 export function respawnPlayer(session: Session, spawnX: number, spawnZ: number): boolean {
   const { player } = session;
   session.survival.respawn();
+  // Quem morria no barco renascia e era puxado de volta para ele.
+  session.vehicles.leave();
   player.fallDistance = 0;
   /*
    * Morrer fora da superfície devolve o jogador **à superfície**, não ao

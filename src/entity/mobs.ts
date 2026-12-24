@@ -318,7 +318,9 @@ export class Mobs {
       if ((this.tickCount + i) % TARGET_INTERVAL === 0) this.updateTarget(i);
 
       this.pendingRemove = -1;
-      this.runGoals(i);
+      // Montado: só não se afoga; quem decide para onde ir é o jogador (M27).
+      if (i === s.ridden) GOALS.floatInWater(ctx, i);
+      else this.runGoals(i);
       if (this.pendingRemove === i) { s.removeAt(i); i--; continue; }
 
       s.tickPhysics(this.world, i);

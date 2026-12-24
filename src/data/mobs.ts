@@ -9,6 +9,7 @@
  * `entity/ai/goals.ts` — nunca um `case` novo em um `switch` de tipo de mob.
  */
 
+import { ANIMAL_SPAWNS, ANIMAL_SPECS } from './animals';
 import type { Drop } from './loot';
 
 export type MobCategory = 'passive' | 'neutral' | 'hostile' | 'ambient' | 'water';
@@ -20,6 +21,7 @@ export type ShotKind = 'arrow' | 'fireball' | 'small_fireball' | 'potion';
 export type GoalName =
   | 'floatInWater'
   | 'panic'
+  | 'avoidFeared'
   | 'explode'
   | 'shoot'
   | 'attackMelee'
@@ -105,6 +107,21 @@ export interface MobTraits {
    * usa a pele base do mob.
    */
   variantSkins?: readonly string[];
+
+  // --- M27, `data/animals.ts` --------------------------------------------------
+  /** Pelagens com que nasce: a variante sorteada vai de 0 a `coats − 1`. */
+  coats?: number;
+  /**
+   * Leva o jogador (`game/steed.ts`): blocos/s montado, impulso do pulo e
+   * altura do assento.
+   */
+  mount?: { readonly speed: number; readonly jump: number; readonly seat: number };
+  /** Anda aos pulinhos (coelho). */
+  hops?: boolean;
+  /** Só vive na água: não sai dela nadando, e fora dela sufoca. */
+  aquatic?: boolean;
+  /** Foge deste mob (creeper do gato): goal `avoidFeared`. */
+  fears?: string;
 
   // --- M16 ---------------------------------------------------------------------
   /**
@@ -204,10 +221,11 @@ export interface MobDef {
   traits: MobTraits;
 }
 
-type MobSpec = Omit<MobDef, 'traits' | 'spawn'> & { traits?: MobTraits };
+export type MobSpec = Omit<MobDef, 'traits' | 'spawn'> & { traits?: MobTraits };
 
 /** Regra de spawn por mob, separada da definição para caber na tela. */
 export const SPAWN_RULES: Record<string, SpawnRule> = {
+  ...ANIMAL_SPAWNS,
   cow: { light: 'bright', ground: ['grass_block'], minY: 60, maxY: 110, biomes: ['plains', 'forest', 'taiga', 'savanna', 'birch_forest', 'flower_plains'], packMin: 2, packMax: 4, weight: 8 },
   pig: { light: 'bright', ground: ['grass_block'], minY: 60, maxY: 110, biomes: ['plains', 'forest', 'swamp', 'birch_forest', 'flower_plains', 'jungle'], packMin: 2, packMax: 4, weight: 8 },
   sheep: { light: 'bright', ground: ['grass_block'], minY: 60, maxY: 120, biomes: ['plains', 'forest', 'mountains', 'snowy_plains', 'birch_forest', 'flower_plains'], packMin: 2, packMax: 3, weight: 8 },
@@ -390,9 +408,9 @@ const SPECS: MobSpec[] = [
     attack: { damage: [0, 0, 0], reach: 3, cooldownTicks: 30 },
     followRange: 16, xp: [5, 5],
     drops: [{ item: 'gunpowder', count: [0, 2] }],
-    goals: ['floatInWater', 'explode', 'moveToTarget', 'wander', 'lookAtPlayer'],
+    goals: ['floatInWater', 'avoidFeared', 'explode', 'moveToTarget', 'wander', 'lookAtPlayer'],
     model: 'creeper', skin: 'creeper', sound: 'creeper',
-    despawnable: true, traits: {},
+    despawnable: true, traits: { fears: 'cat' },
   },
   {
     id: 11, name: 'slime', display: 'Slime', category: 'hostile',
@@ -608,6 +626,8 @@ const SPECS: MobSpec[] = [
     despawnable: false,
     traits: { flies: true, fireImmune: true, noClip: true, noKnockback: true, explodesOnDeath: 6 },
   },
+  // 22..26: os bichos do M27.
+  ...ANIMAL_SPECS,
 ];
 
 /**

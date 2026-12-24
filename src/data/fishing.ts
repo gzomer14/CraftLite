@@ -34,7 +34,8 @@ export interface FishingCatch {
  * (livro encantado, arco, sela) fica para quando houver livro encantado (M15).
  */
 export const FISHING_LOOT: readonly FishingCatch[] = [
-  { item: 'cod', weight: 85 },
+  { item: 'cod', weight: 65 },
+  { item: 'salmon', weight: 20 },
   { item: 'stick', weight: 3 },
   { item: 'string', weight: 3 },
   { item: 'bone', weight: 3 },

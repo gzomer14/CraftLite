@@ -126,6 +126,9 @@ export class EntityAtlas {
       const table = new Int16Array(skins.length);
       for (let v = 0; v < skins.length; v++) {
         const name = skins[v];
+        // A primeira pelagem é a própria pele do mob, que já tem camada.
+        const ready = this.layers.get(name);
+        if (ready !== undefined) { table[v] = ready; continue; }
         const recipe = MOB_SKINS[name];
         table[v] = pixels.length;
         this.layers.set(name, pixels.length);
@@ -199,7 +202,9 @@ export class EntityAtlas {
 export function entitySkinNames(): string[] {
   const names: string[] = [];
   for (const mob of MOBS) names.push(mob.skin);
-  for (const mob of MOBS) for (const skin of mob.traits.variantSkins ?? []) names.push(skin);
+  for (const mob of MOBS) {
+    for (const skin of mob.traits.variantSkins ?? []) if (!names.includes(skin)) names.push(skin);
+  }
   for (const name of EXTRA_LAYERS) names.push(name);
   names.push(SHADOW_LAYER);
   return names;

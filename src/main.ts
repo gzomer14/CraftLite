@@ -555,7 +555,7 @@ async function boot(): Promise<void> {
         player.prevX = player.x; player.prevY = player.y; player.prevZ = player.z;
       } else if (session.vehicles.isRiding) {
         // Pilotando: o veículo é que anda, e o jogador vai junto (M6/M7).
-        session.vehicles.drive(controls.state.forward);
+        session.vehicles.drive(controls.state.forward, controls.state.jump);
       } else if (!session.survival.isDead) {
         const fallBefore = player.fallDistance;
         const wasAirborne = !player.onGround;

@@ -450,6 +450,8 @@ export const PT = {
   // src/game/session.ts
   'msg.rain': 'Começou a chover',
   'msg.tamed': 'Domado!',
+  'msg.tame_first': 'Dome o cavalo antes: monte nele até ele aceitar',
+  'msg.needs_saddle': 'Coloque uma sela para guiar o cavalo',
   'msg.not_tamed': 'Não foi dessa vez',
   'msg.no_trade': 'O aldeão não quer negociar com você',
   // src/game/sleep.ts
@@ -476,6 +478,9 @@ export const PT = {
   'sub.enderman_ambient': 'Enderman resmunga',
   'sub.enderman_teleport': 'Enderman teleporta',
   'sub.wolf_ambient': 'Lobo rosna',
+  'sub.horse_ambient': 'Cavalo relincha',
+  'sub.cat_ambient': 'Gato mia',
+  'sub.rabbit_ambient': 'Coelho chia',
   'sub.cow_ambient': 'Vaca muge',
   'sub.pig_ambient': 'Porco grunhe',
   'sub.sheep_ambient': 'Ovelha bale',

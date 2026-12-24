@@ -9,8 +9,8 @@
 > Os documentos 00 a 14 são **normativos**: descrevem o que o jogo deve ser. Este é **descritivo**:
 > reflete o código de hoje e é atualizado ao fim de cada entrega.
 
-**Última atualização:** 2026-12-24 18:15 UTC — **as ideias novas** da revisão de 24/12 (3ª de quatro
-entregas pedidas pelo usuário; faltam os bichos do M27).
+**Última atualização:** 2026-12-24 18:28 UTC — **os bichos do M27** (última das quatro entregas da revisão
+de 24/12 pedidas pelo usuário). Do M27 faltam a guia e a etiqueta de nome.
 O M35 segue como o último marco implementado; no código vem o M36 e, em aparelhos físicos, o M22.
 Veja os [critérios de aceite no roadmap](14-roadmap.md#estabilização-antes-do-m27).
 
@@ -58,7 +58,7 @@ Veja os [critérios de aceite no roadmap](14-roadmap.md#estabilização-antes-do
 | **M24** Casa em ordem, 3ª volta | seis módulos cortados por papel (e um teste que cobra o teto de 700), este documento de volta a foto, CI nos PRs com smoke, smoke como root | ✅ concluído em 2026-10-19 | CI **verde** na primeira rodada (PR #9, 3 min); falta vê-lo vermelho num teste quebrado de propósito |
 | **M25** Folga para crescer | atlas de 512 camadas (duas páginas quando a GPU pede), inglês e telas raras fora do pedaço do jogo, vozes de mob sob demanda | ✅ concluído em 2026-10-19 | **não visto em aparelho**; as duas páginas nunca rodaram numa GPU de 256 por array |
 | **M26** Aconchego | fogueira e caldeirão (doc 00), lanterna, vaso, moldura de item, tronco descascado, terracota e concreto nas 16 cores | ✅ concluído em 2026-10-19 | **não visto em aparelho** (visto no Chromium, de dia e de noite); na sala, moldura e fogueira não viajam (§5) |
-| **M27** Bichos | cavalo com sela, gato, coelho, peixes vivos, guia, etiqueta | ⬜ proposto em 2026-10-19 | após o M36 (§6) |
+| **M27** Bichos | cavalo com sela, gato, coelho, peixes vivos, guia, etiqueta | 🚧 cavalo, gato, coelho e peixes em 2026-12-24 | faltam **guia** e **etiqueta de nome**; não visto em aparelho |
 | **M28** Lugares para achar | templos do deserto e da selva, fundo do mar, planalto de terracota, mapa do tesouro | ⬜ proposto em 2026-10-19 | — |
 | **M29** Ameaça | invasão de saqueadores, besta, tridente, fantasma noturno | ⬜ proposto em 2026-10-19 | — |
 | **M30** Sala, 2ª volta | golpe no boneco, inventário conferido, mods da sala sem tela, PvP opcional, teto de mobs por jogador | ⬜ proposto em 2026-10-19 | depende do aceite do M20 |
@@ -78,8 +78,8 @@ O multijogador saiu do escopo do M7 por decisão do usuário (2026-09-13) e volt
 
 ## 2. Métricas atuais
 
-Em 24/12/2026, os quatro portões confirmaram 2.707 testes em 142 arquivos, lint e build verdes,
-324,6 KB em português e 338,1 KB em inglês com gzip. Até o M36, use
+Em 24/12/2026, os quatro portões confirmaram 2.723 testes em 143 arquivos, lint e build verdes,
+327,9 KB em português e 341,6 KB em inglês com gzip. Até o M36, use
 `SIZE_BUDGET_KB=350 npm run size` para reproduzir o limite do CI.
 O Chromium local confirmou jogo, mods, encaixe, atualização offline e aviso de rede. Sem candidatos
 locais neste ambiente, a conexão entre dois navegadores foi verificada no [GitHub Actions](https://github.com/gzomer14/CraftLite/actions/runs/49163986636).
@@ -88,9 +88,9 @@ As demais medições são do fechamento do M32 ou da data indicada em cada linha
 
 | | Valor | Orçamento | Fonte |
 |---|---|---|---|
-| Bundle (gzip, o jogo sem mod) | **324,6 KB em português** (folga 25,4) e **338,1 em inglês** (inclui 13,5 do pacote `l/`). Antes da 3ª entrega da revisão de 24/12 eram 323,3 e 336,8 KB. Antes das ferramentas na mão eram 322,5 e 336,0 KB. Antes da 2ª entrega da revisão de 24/12 eram 320,1 e 333,5 KB. Antes das melhorias visuais eram 316,1 e 329,5 KB. Antes da revisão de 24/12 eram 315,6 e 329,1 KB. Antes do M35 eram 315,2 e 328,6 KB. Antes do M34 eram 315,2 e 328,5 KB. Antes do M33 eram 313,8 e 327,1 KB. O M32 somou 8,1 (o CSS das telas e os ícones). Eram 305,7 e 318,7 ao fechar o M26 (+6,1), 299,6 e 312,5 ao fechar o M25, e 311,2 nos dois antes dele (311,0 antes do M24; 308,3 antes do M23; a série completa está no [histórico](15-historico.md)). O orçamento cobra o inglês, o caminho mais pesado | < 350 KB | `npm run size` |
+| Bundle (gzip, o jogo sem mod) | **327,9 KB em português** (folga 22,1) e **341,6 em inglês** (inclui 13,6 do pacote `l/`). Antes dos bichos do M27 eram 324,6 e 338,1 KB. Antes da 3ª entrega da revisão de 24/12 eram 323,3 e 336,8 KB. Antes das ferramentas na mão eram 322,5 e 336,0 KB. Antes da 2ª entrega da revisão de 24/12 eram 320,1 e 333,5 KB. Antes das melhorias visuais eram 316,1 e 329,5 KB. Antes da revisão de 24/12 eram 315,6 e 329,1 KB. Antes do M35 eram 315,2 e 328,6 KB. Antes do M34 eram 315,2 e 328,5 KB. Antes do M33 eram 313,8 e 327,1 KB. O M32 somou 8,1 (o CSS das telas e os ícones). Eram 305,7 e 318,7 ao fechar o M26 (+6,1), 299,6 e 312,5 ao fechar o M25, e 311,2 nos dois antes dele (311,0 antes do M24; 308,3 antes do M23; a série completa está no [histórico](15-historico.md)). O orçamento cobra o inglês, o caminho mais pesado | < 350 KB | `npm run size` |
 | Pedaço "depois" (`u/`) | **4,8 KB**: exportar e importar mundo, créditos, editor de placa, cota cheia; baixado na primeira vez que se usa uma delas, e no precache (abre offline) | fora do orçamento de abertura | `npm run size` |
-| Testes | **2707**, 142 arquivos (2690 antes da 3ª entrega da revisão de 24/12, 2682 antes das ferramentas na mão, 2642 antes da 2ª entrega da revisão de 24/12, 2629 antes das melhorias visuais, 2587 antes da revisão de 24/12, 2582 antes do M35, 2557 antes do M34, 2539 antes do M33, 2524 antes do M32, 2436 antes do M26; 2424 antes do M25; 2423 antes do M24; 2404 antes do M23) | manter verde | `npm test` |
+| Testes | **2723**, 143 arquivos (2707 antes dos bichos do M27, 2690 antes da 3ª entrega da revisão de 24/12, 2682 antes das ferramentas na mão, 2642 antes da 2ª entrega da revisão de 24/12, 2629 antes das melhorias visuais, 2587 antes da revisão de 24/12, 2582 antes do M35, 2557 antes do M34, 2539 antes do M33, 2524 antes do M32, 2436 antes do M26; 2424 antes do M25; 2423 antes do M24; 2404 antes do M23) | manter verde | `npm test` |
 | Smoke test de navegador | **15 passos verdes** com cota cheia, importação interrompida, falha na leitura dos baús, persistência de blocos, Shift, pilhas nomeadas e duas recargas com itens em trânsito | verde | `npm run smoke` |
 | Atualização offline (M35) | Após o 503 e após a instalação completa, carregou o terreno e salvou em PT e EN | verde | `npm run smoke:pwa` |
 | Sem endereço local (M35) | Anfitrião e convidado recebem aviso e podem tentar de novo sem exibir QR ou código | verde | `npm run smoke:ice` |
@@ -110,7 +110,7 @@ As demais medições são do fechamento do M32 ou da data indicada em cada linha
 | Geração de chunk do End nas ilhas de fora | **~2,8 ms** (1089 chunks em ~3 s, com o santuário) | < 25 ms | `tests/theend.test.ts` |
 | Primeira hora guiada | três troncos de bétula → **picareta de pedra**, só pelo livro de receitas, com a dica andando a cada passo | aceite do M17 | `tests/firsthour.test.ts` |
 | Camadas de atlas | **244 de 512** (folga 268; o teto era 256 até o M25) — **244** com o M26 (+21: fogueira, caldeirão 2, lanterna 2, vaso 2, moldura, troncos descascados 10, terracota, terracota tingida e concreto — as 16 cores de cada um saem do tint); **223** com o M16 (+11: verruga, suporte, pedra do End, moldura com e sem olho, portal do End, ovo); **212** com a oficina (+11: bigorna, funil, dispensador, liberador, comparador, observador); 201 com a selva; 194 antes do M14 | folga ≥ 64 (M25) | `tests/atlasroom.test.ts` |
-| Memória de áudio | **boot 0,74 MB, pico 2,46** (M25: as vozes de mob nascem na primeira vez que o mob faz som, num orçamento de 1,5 MB que despeja o mob ouvido há mais tempo; a primeira voz do zumbi levou 43 ms no Chromium). Tudo renderizado daria **2,924 MB** (M18: taxa exata de Nyquist por receita, teto do teste baixado para 3,2); antes **3,442 MB** com as vozes do blaze, da bruxa, do dragão e do cristal (§5: perto do teto de novo); **3,140 MB** no M15 (3,497 no M14, colado no teto): degrau de ¼ da taxa para som grave, sem tirar nenhum (§4) | < 3,5 MB, folga ≥ 1 MB no pico (M25) | `tests/voicecache.test.ts`, `tests/audio.test.ts` |
+| Memória de áudio | **boot 0,74 MB, pico 2,46** (M25: as vozes de mob nascem na primeira vez que o mob faz som, num orçamento de 1,5 MB que despeja o mob ouvido há mais tempo; a primeira voz do zumbi levou 43 ms no Chromium). Tudo renderizado daria **3,08 MB** com as vozes do M27 (curtas; os peixes usam a da lula); eram **2,924 MB** (M18: taxa exata de Nyquist por receita, teto do teste baixado para 3,2); antes **3,442 MB** com as vozes do blaze, da bruxa, do dragão e do cristal (§5: perto do teto de novo); **3,140 MB** no M15 (3,497 no M14, colado no teto): degrau de ¼ da taxa para som grave, sem tirar nenhum (§4) | < 3,5 MB, folga ≥ 1 MB no pico (M25) | `tests/voicecache.test.ts`, `tests/audio.test.ts` |
 | Mapa explorado (M10) | **0,23 ms por segundo de jogo**; 500 blocos = 16 regiões, ~146 KB; voando a 20 blocos/s, zero buraco | < 1 ms/s; ≤ 64 regiões | `tests/journal.test.ts` |
 | Geração de chunk | **6,4 ms** (mediana; 6,2 antes do rio) | < 25 ms | `tests/perf.test.ts` |
 | Clima do tint de bioma, thread principal | **8–9 µs por chunk** (até 32 por quadro) | < 60 µs | `tests/perf.test.ts` |
@@ -243,6 +243,8 @@ Bugs de marcos fechados corrigidos depois, desde 2026-09-27. **Os de antes (≈1
 
 | Data | Onde | O que era |
 |---|---|---|
+| 2026-12-24 | `game/vehicles.ts` | **A câmera andava aos trancos em cima de barco e carrinho**: sentar o jogador igualava a posição anterior à nova, e não sobrava o que interpolar. Só mudava a 20 Hz. |
+| 2026-12-24 | `game/spawnplacement.ts` | Morrer pilotando deixava o veículo montado, e quem renascia era puxado de volta para ele. |
 | 2026-12-24 | `entity/player.ts`, `world/physics.ts` | Agachado, o jogador caía da borda. Agora o passo encurta até ainda haver chão; degrau de até 0,6 não conta como borda, e pular continua passando. |
 | 2026-12-24 | `world/current.ts`, `entity/itementity.ts`, `entity/mobstore.ts`, `entity/boat.ts` | **Água corrente não empurrava nada e item afundava.** A corrente sai do nível dos vizinhos (mar e lago dão zero) e leva jogador, bicho, item e barco; o item sobe e assenta na tona. Só paga quem está na água. |
 | 2026-12-24 | `render/terrain.ts`, `render/shaders/terrain.glsl.ts`, `world/mesh/complex.ts` | Folha, planta e água se mexem (parte do M31), com opção de Vídeo. **Só no vertex e só em T1 e T2 com WebGL2**: no T0 o código nem é compilado, e lá a opção não faz nada. Falta o brilho do sol na água. |
@@ -383,11 +385,11 @@ Estão nos comentários dos módulos; os que mudam o que o jogador vê:
 3. Tratar falhas dos workers e separar de `main.ts` o fluxo de abertura de mundos.
 4. Alinhar o limite de 350 KB local e no CI e automatizar o teste offline. A câmera já roda no fluxo de rede.
 
-**Após a estabilização, retomar o M27** (bichos, doc 14). Cavalo com sela pelo sistema de veículos, gato, coelho,
-peixes vivos, guia e etiqueta de nome. O aceite pede o tick de 20 mobs sem regressão e as vozes
-novas dentro do orçamento de áudio do M25 — que já as gera sob demanda. Folga hoje: 266 camadas,
-25,4 KB de bundle em português, 1,04 MB de áudio no pico. Tela nova (a do cavalo, por exemplo) segue as
-sete regras do M32 (doc 14) e entra no `scripts/ui-fit.mjs`.
+**O que falta do M27** (doc 14): **guia** e **etiqueta de nome**. O usuário adiantou os bichos em
+24/12; cavalo, gato, coelho e peixes estão prontos. Folga hoje: 22,1 KB de bundle em português e 8,4 em
+inglês (é o inglês que o CI cobra), 0,12 MB de voz até o teto do teste, e **2 peles de entidade**: no
+WebGL1 a 65ª quadruplica a textura (`tests/animals.test.ts` cobra). Bicho novo com pele própria precisa
+de folga antes. Tela nova segue as sete regras do M32 e entra no `scripts/ui-fit.mjs`.
 
 **Do usuário: o M22** (aparelho e MVP). O roteiro, numa sessão de celular, em ordem:
 

@@ -345,6 +345,8 @@ interface VoiceSpec {
   formants?: readonly [number, number];
   vibrato?: number;
   noise?: number;
+  /** Multiplica a duração: bicho pequeno tem voz curta, que também pesa menos. */
+  length?: number;
 }
 
 const MOB_VOICES: Record<string, VoiceSpec> = {
@@ -353,6 +355,11 @@ const MOB_VOICES: Record<string, VoiceSpec> = {
   sheep: { freq: 280, type: 'sawtooth', formants: [800, 1700], vibrato: 0.03, noise: 0.2 },
   chicken: { freq: 620, type: 'square', formants: [1200, 2600], noise: 0.1 },
   squid: { freq: 180, type: 'sine', noise: 0.4 },
+  // M27. O cavalo relincha trêmulo, o gato mia agudo e o coelho mal chia; os
+  // peixes usam o borbulho da lula. Curtos para caber no teto de memória.
+  horse: { freq: 300, type: 'sawtooth', formants: [700, 1500], vibrato: 0.08, noise: 0.25, length: 0.7 },
+  cat: { freq: 560, type: 'triangle', formants: [1000, 1900], vibrato: 0.03, noise: 0.08, length: 0.45 },
+  rabbit: { freq: 760, type: 'sine', formants: [1300, 2000], noise: 0.35, length: 0.35 },
   wolf: { freq: 240, type: 'sawtooth', formants: [560, 1100], vibrato: 0.02, noise: 0.25 },
   enderman: { freq: 90, type: 'sawtooth', formants: [300, 1900], vibrato: 0.05, noise: 0.3 },
   spider: { freq: 320, type: 'square', formants: [1500, 3200], noise: 0.5 },
@@ -485,7 +492,7 @@ function buildSoundTable(): Record<string, Recipe> {
       const freq = voice.freq * shape.freqMul;
       out[`mob/${name}_${kind}`] = {
         kind: 'voice',
-        duration: shape.duration,
+        duration: shape.duration * (voice.length ?? 1),
         freq,
         freqTo: freq * shape.sweep,
         type: voice.type,

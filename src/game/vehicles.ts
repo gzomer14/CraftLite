@@ -1,6 +1,6 @@
 /**
- * Barco e carrinho do ponto de vista do jogador: montar, pilotar, descer e
- * salvar (doc 14 — M6 e M7).
+ * Barco, carrinho e cavalo (`steed.ts`, M27) do ponto de vista do jogador:
+ * montar, pilotar, descer e salvar (doc 14 — M6 e M7).
  *
  * Saiu da `Session` em 2026-09-22 (M13, "dividir os três módulos gigantes").
  * As entidades em si continuam em `entity/boat.ts` e `entity/minecart.ts`;
@@ -11,8 +11,11 @@ import { BOAT_SEAT_HEIGHT, BOAT_WIDTH, Boats } from '../entity/boat';
 import { CART_SEAT_HEIGHT, CART_WIDTH, type Minecarts } from '../entity/minecart';
 import { rayBoxDistance, wallDistance } from '../entity/mobpick';
 import { ITEM_BY_NAME, type ItemStack } from '../data/items';
+import { mobDef } from '../data/mobs';
+import type { MobStore } from '../entity/mobstore';
 import type { Player } from '../entity/player';
 import type { World } from '../world/world';
+import type { Steed } from './steed';
 
 /** Alcance para montar num barco. */
 const BOAT_MOUNT_RANGE = 2.5;
@@ -50,6 +53,8 @@ export interface VehicleEvents {
 export class Vehicles {
   readonly boats = new Boats();
   readonly carts: Minecarts;
+  /** O bicho montado; ele mesmo vai para o save com os mobs (`herdsave.ts`). */
+  readonly steed: Steed;
   private readonly player: Player;
   private readonly events: VehicleEvents;
   /** Índice do barco que o jogador pilota, ou −1. */
@@ -61,19 +66,21 @@ export class Vehicles {
   /** O golpe já recolheu um veículo; nada mais quebra até soltar o botão. */
   private spent = false;
 
-  constructor(player: Player, carts: Minecarts, events: VehicleEvents) {
+  constructor(player: Player, carts: Minecarts, steed: Steed, events: VehicleEvents) {
     this.player = player;
     this.carts = carts;
+    this.steed = steed;
     this.events = events;
   }
 
   get isRiding(): boolean {
-    return this.riding >= 0 || this.ridingCart >= 0;
+    return this.riding >= 0 || this.ridingCart >= 0 || this.steed.isRiding;
   }
 
   tick(world: World): void {
     this.boats.tick(world);
     this.carts.tick(world);
+    this.steed.tick();
   }
 
   /**
@@ -84,8 +91,7 @@ export class Vehicles {
    */
   tryRide(): boolean {
     if (this.isRiding) {
-      this.riding = -1;
-      this.ridingCart = -1;
+      this.leave();
       return true;
     }
     const p = this.player;
@@ -100,6 +106,13 @@ export class Vehicles {
     this.riding = index;
     this.events.mounted('boat');
     return true;
+  }
+
+  /** Desce do que estiver pilotando: no botão, na morte e na troca de dimensão. */
+  leave(): void {
+    this.riding = -1;
+    this.ridingCart = -1;
+    this.steed.leave();
   }
 
   /**
@@ -174,35 +187,58 @@ export class Vehicles {
    * Pilota o veículo com o eixo de movimento do jogador.
    * Chamado por `main.ts` no lugar do tick de física do jogador.
    */
-  drive(forward: number): void {
+  drive(forward: number, jump = false): void {
     if (this.ridingCart >= 0) {
       this.carts.drive(this.ridingCart, forward, this.player.yaw);
       return;
     }
-    if (this.riding < 0) return;
+    if (this.riding < 0) {
+      this.steed.drive(forward, jump);
+      return;
+    }
     this.boats.drive(this.riding, forward, this.player.yaw);
   }
 
   /** Cola o jogador no veículo que ele pilota, e o solta se o veículo sumiu. */
   syncRider(): void {
-    const p = this.player;
     if (this.ridingCart >= 0) {
       if (this.ridingCart >= this.carts.active) { this.ridingCart = -1; return; }
-      p.setPosition(
+      this.seat(
         this.carts.x[this.ridingCart],
         this.carts.y[this.ridingCart] + CART_SEAT_HEIGHT,
         this.carts.z[this.ridingCart],
       );
-      p.fallDistance = 0;
       return;
     }
     if (this.riding < 0) return;
     if (this.riding >= this.boats.active) { this.riding = -1; return; }
-    p.setPosition(
+    this.seat(
       this.boats.x[this.riding],
       this.boats.y[this.riding] + BOAT_SEAT_HEIGHT,
       this.boats.z[this.riding],
     );
+  }
+
+  /** O mesmo para o cavalo, que anda no tick dos mobs, depois deste. */
+  syncSteed(store: MobStore): void {
+    const i = store.ridden;
+    if (i < 0) return;
+    const seat = mobDef(store.type[i]).traits.mount?.seat ?? 0;
+    this.seat(store.x[i], store.y[i] + seat, store.z[i]);
+  }
+
+  /**
+   * Põe o jogador no assento guardando de onde ele veio. `setPosition` iguala a
+   * posição anterior à nova, e a câmera, que interpola entre as duas, andava aos
+   * trancos de 20 Hz em cima de barco e carrinho (achado em 2026-12-24).
+   */
+  private seat(x: number, y: number, z: number): void {
+    const p = this.player;
+    const px = p.x;
+    const py = p.y;
+    const pz = p.z;
+    p.setPosition(x, y, z);
+    p.prevX = px; p.prevY = py; p.prevZ = pz;
     p.fallDistance = 0;
   }
 
@@ -244,8 +280,7 @@ export class Vehicles {
   clear(): void {
     this.boats.clear();
     this.carts.clear();
-    this.riding = -1;
-    this.ridingCart = -1;
+    this.leave();
   }
 }
 

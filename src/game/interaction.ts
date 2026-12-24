@@ -285,6 +285,8 @@ export class Interaction {
      * da primeira — é o que impede colocar uma porta com a folha de cima
      * dentro da parede, ou uma cama com a cabeceira dentro do jogador.
      */
+    // O que estava na célula: tapar lava ou fogo tem que apagar a luz deles.
+    const previous = this.world.getBlock(px, py, pz);
     const partner = PARTNER_POS;
     const isMultiBlock = partnerCellOf(state, px, py, pz, partner);
     if (isMultiBlock && this.intersectsPlayer(partner[0], partner[1], partner[2])) return false;
@@ -292,7 +294,7 @@ export class Interaction {
       return false;
     }
 
-    this.lighting.onBlockChanged(px, py, pz, AIR, state);
+    this.lighting.onBlockChanged(px, py, pz, previous, state);
     this.onBlockPlaced?.(px, py, pz, state);
     if (isMultiBlock) {
       const other = this.world.getBlock(partner[0], partner[1], partner[2]);
@@ -329,14 +331,18 @@ export class Interaction {
     }
 
     const shape = def.shape;
-    if (shape === 'slab' || shape === 'trapdoor') {
+    const look = facing4FromLook(this.player.yaw);
+    if (shape === 'slab' || shape === 'trapdoor' || shape === 'stairs') {
       // Metade de cima quando o clique veio por baixo ou na parte alta da face.
       const upperHalf = hit.ny < 0 || (hit.ny === 0 && hit.py - Math.floor(hit.py) > 0.5);
-      return shape === 'slab' ? (upperHalf ? 1 : 0) : facingFromYaw(this.player.yaw) | (upperHalf ? 4 : 0);
+      if (shape === 'slab') return upperHalf ? 1 : 0;
+      // O lado alto da escada é `bits ^ 1` (`mesh/stairshape.ts`), e ele fica
+      // longe de quem coloca: anda-se para a frente e sobe-se.
+      return (shape === 'stairs' ? look ^ 1 : look) | (upperHalf ? 4 : 0);
     }
     if (shape === 'ladder' || shape === 'painting' || shape === 'item_frame') {
       // Gruda na parede clicada: a face oposta à normal do acerto.
-      let facing = facingFromYaw(this.player.yaw);
+      let facing = look;
       if (hit.nx > 0) facing = 1;
       else if (hit.nx < 0) facing = 0;
       else if (hit.nz > 0) facing = 3;
@@ -353,15 +359,16 @@ export class Interaction {
       const art = Math.abs(spot * 31 + spotY * 17 + spotZ * 13) & 3;
       return facing | (art << 2);
     }
-    if (shape === 'stairs' || shape === 'fence_gate' || shape === 'door' || shape === 'sign') {
-      return facingFromYaw(this.player.yaw);
-    }
+    if (shape === 'door' || shape === 'sign') return look;
+    // Os bits do portão são o eixo da **travessa**, que fecha a passagem: ela
+    // corre atravessada ao olhar, e não ao longo dele.
+    if (shape === 'fence_gate') return look < 2 ? 2 : 0;
     /*
      * A cama aponta para onde a **cabeceira** vai, que é para longe de quem
      * coloca: deitar de costas para a parede é o gesto natural, e é o que o
      * gênero faz.
      */
-    if (shape === 'bed') return facing4FromLook(this.player.yaw);
+    if (shape === 'bed') return look;
     /*
      * Tocha: o mesmo encaixe de alavanca e botão, menos o teto. Tocha de
      * cabeça para baixo não existe no gênero, e a geometria de `mesh/complex.ts`
@@ -379,11 +386,11 @@ export class Interaction {
       // Encaixa na superfície clicada: o apoio fica do lado oposto à normal.
       return mountFromNormal(hit.nx, hit.ny, hit.nz);
     }
-    if (shape === 'repeater' || shape === 'comparator') return facing4FromLook(this.player.yaw);
+    if (shape === 'repeater' || shape === 'comparator') return look;
     if (shape === 'piston') return facing6FromLook(this.player.yaw, this.player.pitch);
     // --- oficina (M15) -----------------------------------------------------
     // A mesa da bigorna fica atravessada na frente de quem a coloca.
-    if (shape === 'anvil') return facingFromYaw(this.player.yaw);
+    if (shape === 'anvil') return look;
     // O bico do funil entra no bloco clicado: no lado dele, ou para baixo.
     if (shape === 'hopper') {
       if (hit.nx > 0) return 1;
@@ -463,20 +470,6 @@ export function blockIdForItem(itemId: number): number | undefined {
 }
 
 /**
- * Direção para onde o jogador olha, nos bits de `FACING_STEP`
- * (0 = +X, 1 = −X, 2 = +Z, 3 = −Z).
- *
- * O bloco fica de frente para quem colocou, que é o que a mão espera: colocar
- * uma escada e ela subir na direção contrária seria irritante toda vez.
- */
-export function facingFromYaw(yaw: number): number {
-  const dx = -Math.sin(yaw);
-  const dz = Math.cos(yaw);
-  if (Math.abs(dx) > Math.abs(dz)) return dx > 0 ? 0 : 1;
-  return dz > 0 ? 2 : 3;
-}
-
-/**
  * Encaixe (`MOUNT_*`) correspondente à face clicada: o apoio de uma alavanca ou
  * de um botão fica sempre do lado oposto à normal do acerto.
  */
@@ -497,11 +490,14 @@ function mountIndexOf(mount: number): number {
 }
 
 /**
- * Direção do olhar nos bits de `FACING_STEP`, apontando para **longe** de quem
- * coloca — é o que o repetidor precisa: a saída sai na direção em que se olha.
+ * Direção do olhar nos bits de `FACING_STEP` (0 = +X, 1 = −X, 2 = +Z, 3 = −Z),
+ * apontando para **longe** de quem coloca. A frente do jogador é
+ * `(sin yaw, cos yaw)`, a mesma de `forwardFrom`.
  *
- * Difere de `facingFromYaw` de propósito: lá o bloco fica *de frente* para o
- * jogador, aqui ele aponta *para onde o jogador aponta*.
+ * É a única conta de direção da colocação. Havia uma segunda, `facingFromYaw`,
+ * com o seno negado: certa no eixo Z e espelhada no X, ela punha o texto da
+ * placa nas costas de quem a plantava virado para leste ou oeste, e a escada
+ * de costas para quem olhava para norte ou sul (corrigido em 2026-12-24).
  */
 export function facing4FromLook(yaw: number): number {
   const dx = Math.sin(yaw);

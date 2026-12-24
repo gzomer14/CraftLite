@@ -48,6 +48,11 @@ export const FLAG_EYE = 8;
 export const FLAG_IGNITES = 16;
 /** Frasco arremessado da bruxa (M16): quebra e espalha o efeito (`onPotion`). */
 export const FLAG_POTION = 32;
+/**
+ * Saiu de um mob: não acerta mob nenhum, a começar por quem atirou. O tiro do
+ * dispensador não a leva — armadilha de flecha tem que ferir o zumbi.
+ */
+export const FLAG_FROM_MOB = 64;
 /** Ticks de voo do olho antes de parar no ar. */
 export const EYE_TICKS = 40;
 

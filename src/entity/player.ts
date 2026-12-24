@@ -142,6 +142,13 @@ export class Player {
   sneaking = false;
   sprinting = false;
   /**
+   * false = fome baixa demais para correr (doc 06 §7). Quem escreve é a
+   * `Session`, a cada tick, como `speedFactor`.
+   */
+  canSprint = true;
+  /** Saiu do chão pulando neste tick: a `Session` cobra a exaustão. */
+  jumped = false;
+  /**
    * Sobe degraus de um bloco sozinho, sem o jogador pular (doc 09 §2).
    * Ligado por padrão no toque: no celular, subir uma borda de terra exigia
    * soltar o joystick e acertar o botão de pulo a cada bloco.
@@ -204,6 +211,7 @@ export class Player {
     this.prevY = this.y;
     this.prevZ = this.z;
 
+    this.jumped = false;
     this.sneaking = input.sneak && this.onGround;
     this.updateFluidState(world);
 
@@ -215,7 +223,7 @@ export class Player {
 
     // 1–2. input → aceleração na direção, rotacionada pelo yaw
     const friction = this.onGround ? this.groundFriction(world) : AIR_FRICTION;
-    this.sprinting = input.sprint && input.forward > 0 && !this.sneaking;
+    this.sprinting = input.sprint && input.forward > 0 && !this.sneaking && this.canSprint;
 
     const multiplier = (this.sneaking ? SNEAK_MULTIPLIER
       : this.sprinting ? SPRINT_MULTIPLIER : WALK_MULTIPLIER) * this.speedFactor;
@@ -274,6 +282,7 @@ export class Player {
     if (wantsJump) {
       if (this.onGround) {
         this.vy = JUMP_IMPULSE;
+        this.jumped = true;
         if (this.sprinting) {
           // O bônus de pulo correndo é horizontal, não vertical.
           const sy = Math.sin(this.yaw);
@@ -336,8 +345,10 @@ export class Player {
     // Direção do movimento no mundo, a partir do que foi pedido no input.
     const sy = Math.sin(this.yaw);
     const cy = Math.cos(this.yaw);
-    const dx = input.forward * sy + input.strafe * cy;
-    const dz = input.forward * cy - input.strafe * sy;
+    // A mesma base de `applyInputAcceleration`: com o sinal do lado trocado, a
+    // sonda procurava o degrau à esquerda de quem andava para a direita.
+    const dx = input.forward * sy - input.strafe * cy;
+    const dz = input.forward * cy + input.strafe * sy;
     const length = Math.hypot(dx, dz);
     if (length < 0.001) return false;
 
@@ -436,6 +447,12 @@ export class Player {
     } else if (this.vy < 0) {
       this.fallDistance += -result.dy;
     }
+    /*
+     * Água, lava e escada de mão seguram a queda: ali o corpo desce, mas não
+     * cai. Sem zerar, afundar e subir nadando somava cada descida, e pisar na
+     * margem cobrava tudo de uma vez — morte certa depois de meio minuto na água.
+     */
+    if (this.inWater || this.inLava || this.onLadder) this.fallDistance = 0;
 
     // Degrau: guarda o offset para o render suavizar.
     const climbed = this.y - before;

@@ -321,6 +321,8 @@ export class Inventory {
     if (index === hotbarIndex || index === CRAFT_RESULT) return false;
     const a = this.slots[index];
     const b = this.slots[hotbarIndex];
+    // A tecla também é um jeito de pôr na casa: a armadura só aceita a peça dela.
+    if (!this.canPlaceIn(index, b)) return false;
     this.slots[index] = b;
     this.slots[hotbarIndex] = a;
     this.changed();
@@ -364,7 +366,7 @@ export class Inventory {
 
     const valid: number[] = [];
     for (const index of indices) {
-      if (index === CRAFT_RESULT) continue;
+      if (index === CRAFT_RESULT || !this.canPlaceIn(index, cursor)) continue;
       const slot = this.slots[index];
       if (slot === null) { valid.push(index); continue; }
       if (sameStackKind(slot, cursor)

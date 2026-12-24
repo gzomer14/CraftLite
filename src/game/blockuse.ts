@@ -9,6 +9,7 @@
  */
 
 import { AIR, BLOCK_BY_NAME, blockIdOf, makeState, stateBitsOf } from '../data/blocks';
+import { DIM_OVERWORLD } from '../data/dimensions';
 import { mobDef } from '../data/mobs';
 import { CAKE_SLICES } from '../world/mesh/shapes';
 import { isBedAt, partnerIdOf, partnerOffset } from '../world/multiblock';
@@ -58,6 +59,15 @@ export class BlockUse {
     const host = this.host;
     // Clicar em qualquer uma das duas metades deita na mesma cama (M8).
     if (!isBedAt(host.world, x, y, z)) return false;
+    /*
+     * Só na superfície: quem morre renasce **lá**, nas coordenadas da cama. Uma
+     * cama usada no Nether largava o jogador num ponto qualquer do mundo de cima,
+     * muitas vezes dentro da pedra.
+     */
+    if (host.world.dimension !== DIM_OVERWORLD) {
+      host.message(t('msg.sleep_dimension'));
+      return true;
+    }
     host.setSpawn(x, y + 1, z);
     const result = trySleep(host.dayNight.time, this.hostilesNear(x, y, z));
     if (!result.ok) {

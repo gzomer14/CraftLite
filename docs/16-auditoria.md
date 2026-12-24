@@ -12,6 +12,35 @@ e do README — elas não têm grid por arquivo porque o registro não existia a
 
 ---
 
+## 2026-12-24 17:13 UTC · Revisão geral do jogo
+
+**Pedido do usuário** — “Consegue dar uma revisada completa no jogo, em tudo que foi implementado
+[...] encontrar bugs para corrigir, levantar possíveis melhorias”.
+
+**Resultado.** Leitura dos sistemas de jogo, sondas em teste e partidas no Chromium. São 23 bugs
+corrigidos (doc 15 §4) e nove achados abertos (doc 15 §5). Render, redstone, vila e rede foram
+vistos por cima, não linha a linha.
+
+| Ação | Arquivo | O que mudou |
+|---|---|---|
+| `~` | `src/entity/projectile.ts`, `src/game/sessionwiring.ts` | Tiro de mob não acerta mob; morte por flecha conta. |
+| `~` | `src/game/interaction.ts`, `src/render/signtext.ts` | Uma só conta de direção; escada, portão e escada invertida; luz do bloco substituído. |
+| `~` | `src/game/playercombat.ts`, `src/entity/boat.ts` | Sinal do seno no escudo e no barco. |
+| `~` | `src/entity/player.ts` | Auto-pulo de lado, queda na água e na escada, corrida barrada pela fome, sinal de pulo. |
+| `~` | `src/game/session.ts`, `src/game/survival.ts` | Exaustão de pulo e de dano; barco só no aperto. |
+| `~` | `src/world/fire.ts`, `src/world/fluids.ts`, `src/game/worldsystems.ts` | Avisam a luz; fonte infinita. |
+| `~` | `src/entity/mobpick.ts`, `src/entity/mobs.ts`, `src/entity/ai/goals.ts`, `src/entity/spawn.ts` | Parede barra o golpe; pavio em 3D; animais no Pacífico. |
+| `~` | `src/game/inventory.ts`, `src/game/blockuse.ts`, `src/net/sleepsync.ts` | Casa de armadura; cama só na superfície, também na sala. |
+| `~` | `src/data/strings/pt.ts`, `src/data/strings/en.ts` | Frase da cama fora da superfície. |
+| `+` | `tests/review.test.ts` | 42 casos; os que cobrem correção falham no código anterior. |
+| `~` | `tests/shapes.test.ts` | A convenção de direção que o teste afirmava estava errada. |
+| `~` | `README.md`, `docs/15-status.md`, `docs/16-auditoria.md` | Métricas, correções, pendências novas e esta sessão. |
+
+**Verificação.** 2.629 testes em 138 arquivos, lint, build e orçamento de 350 KB (316,1 KB em
+português, 329,5 KB em inglês). O `npm run smoke` passou os 15 passos. Nada foi visto em aparelho.
+
+---
+
 ## 2026-12-13 21:11 UTC · M35 — Estabilidade do PWA e multiplayer
 
 **Pedido do usuário** — “Deu certo, mesclado pr do 34. Pode seguir com m35”.

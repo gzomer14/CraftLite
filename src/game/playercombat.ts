@@ -159,7 +159,7 @@ export class PlayerCombat {
   private facesAttack(pushX: number, pushZ: number): boolean {
     if (pushX === 0 && pushZ === 0) return true;
     const yaw = this.host.player.yaw;
-    return -Math.sin(yaw) * pushX + Math.cos(yaw) * pushZ < 0;
+    return Math.sin(yaw) * pushX + Math.cos(yaw) * pushZ < 0;
   }
 
   /** O escudo que aparou o golpe gasta durabilidade. */

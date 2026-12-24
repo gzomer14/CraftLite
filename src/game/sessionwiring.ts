@@ -9,12 +9,12 @@
  */
 
 import { tf } from '../core/i18n';
-import { MOB_BY_NAME, type ShotKind } from '../data/mobs';
+import { MOB_BY_NAME, mobDef, type ShotKind } from '../data/mobs';
 import { ITEM_BY_NAME, itemDef } from '../data/items';
 import { EFFECT_BY_NAME } from '../data/effects';
 import { POTIONS } from '../data/potions';
 import {
-  FIREBALL_FLAGS, FLAG_IGNITES, FLAG_NO_GRAVITY, FLAG_POTION,
+  FIREBALL_FLAGS, FLAG_FROM_MOB, FLAG_IGNITES, FLAG_NO_GRAVITY, FLAG_POTION,
 } from '../entity/projectile';
 import { GROW_TICKS, type MobEvents } from '../entity/mobs';
 import { EGG_HATCH_CHANCE } from './itemuse';
@@ -158,7 +158,7 @@ export function mobEvents(s: Session, events: SessionEvents): MobEvents {
         ? WITCH_POTIONS[Math.floor(s.random() * WITCH_POTIONS.length)] : 0;
       s.projectiles.spawn(
         x, y, z, dx, dy, dz, kind === 'potion' ? 0 : damage, false,
-        SHOT_SPEED[kind], SHOT_FLAGS[kind], item,
+        SHOT_SPEED[kind], SHOT_FLAGS[kind] | FLAG_FROM_MOB, item,
       );
     },
     // Aldeia (M9): o aldeão abre a porta de casa, e bater nele tem memória.
@@ -185,15 +185,28 @@ export function wireProjectiles(s: Session, events: SessionEvents): void {
         if ((flags & FLAG_IGNITES) !== 0) s.survival.ignite(IGNITE_TICKS);
         return true;
       }
-      // Tiro de mob não acerta outro mob: o blaze não queima o vizinho.
-      if ((flags & (FLAG_IGNITES | FLAG_POTION)) !== 0) return false;
+      /*
+       * Tiro de mob não acerta mob nenhum — a começar por **quem atirou**.
+       *
+       * A flecha nasce nos olhos do esqueleto, dentro da caixa dele, e o laço
+       * abaixo a encontrava ali no primeiro subpasso: todo esqueleto acertava a
+       * si mesmo, e nenhuma flecha chegava ao jogador. A bola do ghast estourava
+       * na cara dele pelo mesmo motivo. A regra já valia para o blaze e a bruxa.
+       * O dispensador também não é o jogador, e a flecha dele fere mob.
+       */
+      if ((flags & FLAG_FROM_MOB) !== 0) return false;
     }
     const store = s.mobs.store;
     for (let i = 0; i < store.active; i++) {
       const width = store.width(i) / 2 + 0.1;
       if (Math.abs(x - store.x[i]) > width || Math.abs(z - store.z[i]) > width) continue;
       if (y < store.y[i] || y > store.y[i] + store.height(i)) continue;
-      s.mobs.damage(i, damage, 'player');
+      // O índice deixa de valer se ele morrer: o tipo sai antes do golpe.
+      const type = store.type[i];
+      if (s.mobs.damage(i, damage, 'player') && fromPlayer) {
+        s.achievements.kill(mobDef(type).name);
+        s.journal.stats.add('mobs_killed');
+      }
       return true;
     }
     return false;

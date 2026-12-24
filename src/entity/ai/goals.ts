@@ -138,7 +138,9 @@ export const GOALS: Record<BaseGoalName, Goal> = {
       s.fuse[i] = -1;
       return false;
     }
-    const distance = horizontalDistance(ctx, i);
+    // Em três dimensões: pela horizontal, ele estourava embaixo de quem estava
+    // no alto de uma torre, sem alcançar ninguém.
+    const distance = distanceToPlayer(ctx, i);
     if (distance > def.attack.reach) {
       // Saiu do raio: o pavio recua em vez de simplesmente apagar, o que dá a
       // sensação de "quase" sem virar uma armadilha injusta.

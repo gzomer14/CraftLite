@@ -45,10 +45,10 @@ const NEIGHBORS: readonly (readonly [number, number, number])[] = [
 ];
 
 export interface FireEvents {
-  /** Um bloco foi consumido pelo fogo — quem ouve toca o som e avisa a luz. */
+  /** Um bloco foi consumido pelo fogo — quem ouve toca o som. */
   onBurned?(x: number, y: number, z: number, state: number): void;
-  /** Uma chama nova nasceu, por propagação ou pelo isqueiro. */
-  onIgnited?(x: number, y: number, z: number): void;
+  /** Uma chama nasceu ou apagou: quem ouve avisa a luz. */
+  onChanged?(x: number, y: number, z: number, previous: number, state: number): void;
 }
 
 export class Fire {
@@ -100,8 +100,9 @@ export class Fire {
     const target = this.world.getBlock(x, y, z);
     if (!defOf(target).replaceable || blockIdOf(target) === this.fireId) return false;
     if (!this.canBurnAt(x, y, z)) return false;
-    this.world.setBlock(x, y, z, makeState(this.fireId, 0), 'physics');
-    this.events.onIgnited?.(x, y, z);
+    const lit = makeState(this.fireId, 0);
+    this.world.setBlock(x, y, z, lit, 'physics');
+    this.events.onChanged?.(x, y, z, target, lit);
     return true;
   }
 
@@ -190,14 +191,17 @@ export class Fire {
 
   /** O bloco vira fogo: o incêndio anda para dentro dele. */
   private consume(x: number, y: number, z: number, state: number): void {
-    this.world.setBlock(x, y, z, makeState(this.fireId, 0), 'physics');
+    const lit = makeState(this.fireId, 0);
+    this.world.setBlock(x, y, z, lit, 'physics');
     this.events.onBurned?.(x, y, z, state);
-    this.events.onIgnited?.(x, y, z);
+    this.events.onChanged?.(x, y, z, state, lit);
   }
 
-  /** Apaga sem consumir nada: sobra ar. */
+  /** Apaga sem consumir nada: sobra ar, e a luz da chama vai junto. */
   private extinguish(x: number, y: number, z: number): void {
+    const previous = this.world.getBlock(x, y, z);
     this.world.setBlock(x, y, z, AIR, 'physics');
+    this.events.onChanged?.(x, y, z, previous, AIR);
   }
 
   private burnOut(x: number, y: number, z: number): void {

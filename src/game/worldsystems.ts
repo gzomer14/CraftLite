@@ -8,7 +8,7 @@
  * importa (ver o comentário de `attachMultiBlocks` abaixo).
  */
 
-import { AIR, defOf } from '../data/blocks';
+import { defOf } from '../data/blocks';
 import { ITEM_BY_NAME, type ItemStack } from '../data/items';
 import { blockSound } from '../audio/synth';
 import { Lighting } from '../world/lighting';
@@ -45,6 +45,8 @@ export class WorldSystems {
       lighting.onBlockChanged(x, y, z, previous, state);
     };
     this.fluids = new Fluids(world);
+    // Lava ilumina: escorrer, secar e virar pedra mudam a luz.
+    this.fluids.onChanged = changed;
     this.fluids.onEvaporate = (x, y, z) => { events.sound('block/evaporate', x, y, z); };
     this.growth = new Growth(world, {
       // Plantação sem chão vira item no lugar, como se tivesse sido quebrada.
@@ -68,9 +70,7 @@ export class WorldSystems {
       // consome: é o que separa derrubar a floresta com machado de tocar fogo
       // nela. O som e a luz, sim, são os mesmos de qualquer mudança de bloco.
       onBurned: (x, y, z) => { events.sound('block/fire', x, y, z); },
-      onIgnited: (x, y, z) => {
-        lighting.onBlockChanged(x, y, z, AIR, world.getBlock(x, y, z));
-      },
+      onChanged: changed,
     });
     /*
      * Areia e cascalho que caem (doc 03 §9). Pousar em célula ocupada — uma

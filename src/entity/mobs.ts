@@ -16,7 +16,7 @@ import { VILLAGE_GOALS } from './ai/villagegoals';
 import { DRAGON_GOALS } from './ai/dragongoals';
 import { deathDrops, tickHusbandry } from './husbandry';
 import { breed, tryFeed, tryTame, type CareHost } from './mobcare';
-import { pickMob } from './mobpick';
+import { pickMob, wallDistance } from './mobpick';
 import { environmentHarm, rollDrop, shouldDespawn, teleport } from './mobrules';
 
 export { BREED_COOLDOWN, GROW_TICKS, LOVE_TICKS } from './mobcare';
@@ -620,7 +620,12 @@ export class Mobs {
     ox: number, oy: number, oz: number,
     dx: number, dy: number, dz: number, maxDistance: number,
   ): number {
-    return pickMob(this.store, ox, oy, oz, dx, dy, dz, maxDistance);
+    const nearest = pickMob(this.store, ox, oy, oz, dx, dy, dz, maxDistance);
+    if (nearest < 0) return nearest;
+    // Havia um bicho na linha, mas atrás de uma parede ele não conta: o golpe
+    // atravessava o bloco, e minerar com um zumbi do outro lado não quebrava nada.
+    const wall = wallDistance(this.world, ox, oy, oz, dx, dy, dz, maxDistance);
+    return wall >= maxDistance ? nearest : pickMob(this.store, ox, oy, oz, dx, dy, dz, wall);
   }
 
   /** Provoca um mob (usado quando o jogador olha para o enderman, por exemplo). */

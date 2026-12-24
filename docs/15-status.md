@@ -9,9 +9,9 @@
 > Os documentos 00 a 14 são **normativos**: descrevem o que o jogo deve ser. Este é **descritivo**:
 > reflete o código de hoje e é atualizado ao fim de cada entrega.
 
-**Última atualização:** 2026-12-13 21:11 UTC — **M35 implementado**. O PWA preserva a versão
-offline quando o download falha. A sala orienta quem está sem endereço local e o anfitrião
-recebe as trocas de pilhas nomeadas. Seguem o M36 no código e o M22 em aparelhos físicos.
+**Última atualização:** 2026-12-24 17:13 UTC — **revisão geral do jogo**. Vinte correções fora de marco (§4),
+com regressão em `tests/review.test.ts`, e os achados que ficaram abertos no §5. O M35 segue como o
+último marco implementado; no código vem o M36 e, em aparelhos físicos, o M22.
 Veja os [critérios de aceite no roadmap](14-roadmap.md#estabilização-antes-do-m27).
 
 ---
@@ -78,8 +78,8 @@ O multijogador saiu do escopo do M7 por decisão do usuário (2026-09-13) e volt
 
 ## 2. Métricas atuais
 
-Em 13/12/2026, os quatro portões confirmaram 2.587 testes em 137 arquivos, lint e build verdes,
-315,6 KB em português e 329,1 KB em inglês com gzip. Até o M36, use
+Em 24/12/2026, os quatro portões confirmaram 2.629 testes em 138 arquivos, lint e build verdes,
+316,1 KB em português e 329,5 KB em inglês com gzip. Até o M36, use
 `SIZE_BUDGET_KB=350 npm run size` para reproduzir o limite do CI.
 O Chromium local confirmou jogo, mods, encaixe, atualização offline e aviso de rede. Sem candidatos
 locais neste ambiente, a conexão entre dois navegadores foi verificada no [GitHub Actions](https://github.com/gzomer14/CraftLite/actions/runs/49163986636).
@@ -88,9 +88,9 @@ As demais medições são do fechamento do M32 ou da data indicada em cada linha
 
 | | Valor | Orçamento | Fonte |
 |---|---|---|---|
-| Bundle (gzip, o jogo sem mod) | **315,6 KB em português** (folga 34,4) e **329,1 em inglês** (inclui 13,4 do pacote `l/`). Antes do M35 eram 315,2 e 328,6 KB. Antes do M34 eram 315,2 e 328,5 KB. Antes do M33 eram 313,8 e 327,1 KB. O M32 somou 8,1 (o CSS das telas e os ícones). Eram 305,7 e 318,7 ao fechar o M26 (+6,1), 299,6 e 312,5 ao fechar o M25, e 311,2 nos dois antes dele (311,0 antes do M24; 308,3 antes do M23; a série completa está no [histórico](15-historico.md)). O orçamento cobra o inglês, o caminho mais pesado | < 350 KB | `npm run size` |
+| Bundle (gzip, o jogo sem mod) | **316,1 KB em português** (folga 33,9) e **329,5 em inglês** (inclui 13,4 do pacote `l/`). Antes da revisão de 24/12 eram 315,6 e 329,1 KB. Antes do M35 eram 315,2 e 328,6 KB. Antes do M34 eram 315,2 e 328,5 KB. Antes do M33 eram 313,8 e 327,1 KB. O M32 somou 8,1 (o CSS das telas e os ícones). Eram 305,7 e 318,7 ao fechar o M26 (+6,1), 299,6 e 312,5 ao fechar o M25, e 311,2 nos dois antes dele (311,0 antes do M24; 308,3 antes do M23; a série completa está no [histórico](15-historico.md)). O orçamento cobra o inglês, o caminho mais pesado | < 350 KB | `npm run size` |
 | Pedaço "depois" (`u/`) | **4,8 KB**: exportar e importar mundo, créditos, editor de placa, cota cheia; baixado na primeira vez que se usa uma delas, e no precache (abre offline) | fora do orçamento de abertura | `npm run size` |
-| Testes | **2587**, 137 arquivos (2582 antes do M35, 2557 antes do M34, 2539 antes do M33, 2524 antes do M32, 2436 antes do M26; 2424 antes do M25; 2423 antes do M24; 2404 antes do M23) | manter verde | `npm test` |
+| Testes | **2629**, 138 arquivos (2587 antes da revisão de 24/12, 2582 antes do M35, 2557 antes do M34, 2539 antes do M33, 2524 antes do M32, 2436 antes do M26; 2424 antes do M25; 2423 antes do M24; 2404 antes do M23) | manter verde | `npm test` |
 | Smoke test de navegador | **15 passos verdes** com cota cheia, importação interrompida, falha na leitura dos baús, persistência de blocos, Shift, pilhas nomeadas e duas recargas com itens em trânsito | verde | `npm run smoke` |
 | Atualização offline (M35) | Após o 503 e após a instalação completa, carregou o terreno e salvou em PT e EN | verde | `npm run smoke:pwa` |
 | Sem endereço local (M35) | Anfitrião e convidado recebem aviso e podem tentar de novo sem exibir QR ou código | verde | `npm run smoke:ice` |
@@ -242,6 +242,16 @@ Bugs de marcos fechados corrigidos depois, desde 2026-09-27. **Os de antes (≈1
 
 | Data | Onde | O que era |
 |---|---|---|
+| 2026-12-24 | `entity/projectile.ts`, `game/sessionwiring.ts` | **Nenhum tiro de mob chegava ao jogador** (M5/M7): a flecha nasce dentro da caixa do esqueleto e acertava o próprio esqueleto no primeiro subpasso; a bola do ghast estourava nele mesmo. Tiro de mob agora leva `FLAG_FROM_MOB` e não acerta mob; o do dispensador continua ferindo. Matar com flecha passou a contar nas conquistas e estatísticas. Regressão em `tests/review.test.ts`. |
+| 2026-12-24 | `game/interaction.ts`, `game/playercombat.ts`, `entity/boat.ts`, `entity/player.ts` | **Direção espelhada**: quatro contas usavam o seno do yaw com o sinal trocado, certas olhando para um eixo e erradas no outro. O texto da placa saía nas costas (leste/oeste), a escada subia de costas (norte/sul), o escudo aparava pelas costas, o barco ia para o lado contrário e o auto-pulo de lado sondava o degrau oposto. `facingFromYaw` saiu; ficou só `facing4FromLook`. O teste antigo afirmava a convenção errada. **Bloco já colocado não muda.** Regressão em `tests/review.test.ts`. |
+| 2026-12-24 | `game/interaction.ts` | **O portão nascia de lado** nas quatro direções (a travessa corria ao longo do olhar), e a escada nunca invertia ao clicar na metade de cima (doc 06 §5). Regressão em `tests/review.test.ts`. |
+| 2026-12-24 | `entity/player.ts` | **Nadar e descer escada de mão acumulavam queda**: meio minuto na água e um passo na margem custavam a vida inteira. Regressão em `tests/review.test.ts`. |
+| 2026-12-24 | `entity/player.ts`, `game/session.ts`, `game/survival.ts` | **Fome (doc 06 §7)**: com 6 ou menos ainda se corria; pular e apanhar não gastavam nada. As regras estavam na tabela e ninguém as lia. Regressão em `tests/review.test.ts`. |
+| 2026-12-24 | `world/fire.ts`, `world/fluids.ts`, `game/worldsystems.ts` | **Luz órfã**: o fogo que apagava deixava a luz; a lava que escorria não iluminava e a que virava obsidiana continuava acesa. Trocar fogo ou lava por bloco vazado também. Regressão em `tests/review.test.ts`. |
+| 2026-12-24 | `world/fluids.ts` | **A fonte infinita de água não existia** (doc 03 §9). Regressão em `tests/review.test.ts`. |
+| 2026-12-24 | `entity/mobpick.ts`, `entity/mobs.ts` | **O golpe e o clique atravessavam parede**, e minerar com um mob do outro lado não quebrava o bloco. Só cubo inteiro barra: cerca e laje continuam deixando passar. Regressão em `tests/review.test.ts`. |
+| 2026-12-24 | `entity/ai/goals.ts`, `entity/spawn.ts` | O creeper acendia o pavio embaixo de quem estava no alto (distância só horizontal). No Pacífico, animal nenhum voltava a nascer. Regressão em `tests/review.test.ts`. |
+| 2026-12-24 | `game/inventory.ts`, `game/session.ts`, `game/blockuse.ts` | A casa de armadura aceitava qualquer item pela tecla 1–9 e pelo arraste. Segurar o botão no barco montava e descia a cada tick. A cama usada no Nether virava ponto de renascimento com as coordenadas de lá. Regressão em `tests/review.test.ts`. |
 | 2026-12-13 | `public/sw.js` | Um 503 no worker descartava o cache funcional. O novo cache só entra em uso após a instalação completa. O HTML permanece com os módulos da mesma versão. |
 | 2026-12-13 | `net/signal.ts`, `net/savecadence.ts`, `scripts/smoke-*.mjs` | A sala gerava códigos sem endereço, ignorava trocas só de nome e os testes procuravam um botão antigo. Agora há nova tentativa, conferência de nomes e seletores separados para a página de prova e o título. |
 | 2026-12-13 | `game/workbench.ts`, `game/inventory.ts` | O livro devolvia duas vezes um ingrediente se o seguinte faltasse. Agora só esvazia a grade e preserva os metadados. Os atalhos de soltar e trocar pela barra também ignoram a prévia de fabricação. |
@@ -280,6 +290,15 @@ As pendências anteriores seguem abaixo, com as verificações de outubro e os r
 
 | Pendência | Onde | Marco que fecha |
 |---|---|---|
+| Barco e carrinho colocados não podem ser recolhidos: `removeAt` existe e ninguém chama (revisão de 24/12) | `entity/boat.ts`, `entity/minecart.ts` | a decidir |
+| Encarar o enderman não o provoca (doc 07 §2): `Mobs.provoke` não é chamado (revisão de 24/12) | `entity/mobs.ts` | a decidir |
+| A tempestade não escurece o mundo: `skyLightCap` não é lido (revisão de 24/12) | `game/weather.ts` | a decidir |
+| O degrau não é suavizado na câmera: `stepOffset` é calculado e o render não o usa (revisão de 24/12) | `entity/player.ts`, `main.ts` | a decidir |
+| Fornalha e baú nascem sempre virados para o mesmo lado (doc 06 §5) (revisão de 24/12) | `game/interaction.ts` | a decidir |
+| Bicho domado e criação não vão para o save (doc 11 §1 prevê `entities`) (revisão de 24/12) | `game/savegame.ts` | a decidir |
+| Renascer na cama não confere se ela ainda existe nem se há espaço (revisão de 24/12) | `game/spawnplacement.ts` | a decidir |
+| Escada de mão, placa, porta e quadro ficam no ar quando o apoio some (revisão de 24/12) | `data/blocks.ts` (`support`) | a decidir |
+| O `dither` das texturas vira um xadrez de 1 px depois do acabamento Nítido (revisão de 24/12) | `render/texgen.ts`, `render/texfinish.ts` | a decidir |
 | O boneco do outro jogador não balança o braço ao bater (só ao andar) | `net/avatars.ts` (`limbSwing` só de passo) | M30 |
 | Inventário e movimento do convidado são confiados — desvio consciente do doc 12 §6; o alcance do pedido de bloco é 10, não 6 (folga do atraso) | `net/host.ts` (comentário do módulo) | M30 (inventário) |
 | O convidado não liga sozinho os mods do anfitrião: recusa com a lista | `net/guest.ts` (`HELLO` com `activeModIds`) | M30 |

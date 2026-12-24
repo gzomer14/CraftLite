@@ -74,7 +74,7 @@ export const SIGN_INK: readonly [number, number, number] = [0.13, 0.09, 0.05];
  * Eixo horizontal do texto para cada `facing` da placa, e de que lado da tábua
  * ele fica.
  *
- * `facing` é a direção para onde o jogador olhava ao colocar (`facingFromYaw`),
+ * `facing` é a direção para onde o jogador olhava ao colocar (`facing4FromLook`),
  * então a face escrita é a **oposta**: ela olha de volta para quem plantou a
  * placa. Cada entrada é `[rightX, rightZ, normalX, normalZ]`.
  */

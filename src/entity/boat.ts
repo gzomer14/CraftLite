@@ -72,7 +72,7 @@ export class Boats {
     if (index < 0 || index >= this.activeCount) return;
     this.yaw[index] = yaw;
     if (forward === 0) return;
-    this.vx[index] += -Math.sin(yaw) * ACCEL * forward;
+    this.vx[index] += Math.sin(yaw) * ACCEL * forward;
     this.vz[index] += Math.cos(yaw) * ACCEL * forward;
   }
 

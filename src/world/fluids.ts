@@ -76,6 +76,12 @@ export class Fluids {
   /** A água evaporou — quem ouve toca o chiado. */
   onEvaporate: ((x: number, y: number, z: number) => void) | null = null;
 
+  /**
+   * Um fluido mudou um bloco cuja luz conta. Água comum não passa por aqui: ela
+   * não emite, e refazer a luz a cada célula de um rio custaria caro à toa.
+   */
+  onChanged: ((x: number, y: number, z: number, previous: number, state: number) => void) | null = null;
+
   constructor(world: World) {
     this.world = world;
   }
@@ -153,7 +159,7 @@ export class Fluids {
   private updateFluid(x: number, y: number, z: number, id: number, level: number): void {
     // Fonte nunca seca nem muda de nível.
     if (level > 0) {
-      const supported = this.bestSupply(x, y, z, id);
+      const supported = this.isInfinite(x, y, z, id) ? 0 : this.bestSupply(x, y, z, id);
       if (supported === null) {
         this.setFluid(x, y, z, AIR);
         return;
@@ -190,6 +196,23 @@ export class Fluids {
       if (best === null || candidate < best) best = candidate;
     }
     return best;
+  }
+
+  /**
+   * Duas fontes de água encostadas criam uma terceira (doc 03 §9) — é o poço
+   * infinito, que faltava. Exige chão ou fonte embaixo, senão uma cachoeira
+   * entre duas fontes viraria uma coluna de fontes.
+   */
+  private isInfinite(x: number, y: number, z: number, id: number): boolean {
+    if (id !== WATER) return false;
+    let sources = 0;
+    for (let d = 0; d < 4; d++) {
+      const neighbor = this.world.getBlock(x + DIRS[d * 2], y, z + DIRS[d * 2 + 1]);
+      if (blockIdOf(neighbor) === WATER && isSource(neighbor)) sources++;
+    }
+    if (sources < 2) return false;
+    const below = this.world.getBlock(x, y - 1, z);
+    return defOf(below).solid || (blockIdOf(below) === WATER && isSource(below));
   }
 
   /** Espalha para baixo e, se não puder descer, para os lados. */
@@ -253,7 +276,7 @@ export class Fluids {
   /** Bloco vazio recebendo fluido de um vizinho. */
   private tryFill(x: number, y: number, z: number): void {
     for (const id of [WATER, LAVA]) {
-      const level = this.bestSupply(x, y, z, id);
+      const level = this.isInfinite(x, y, z, id) ? 0 : this.bestSupply(x, y, z, id);
       if (level === null) continue;
       const range = id === LAVA ? this.lavaRange : WATER_RANGE;
       if (level > range) continue;
@@ -324,7 +347,13 @@ export class Fluids {
 
   /** Aplica a mudança e reagenda a vizinhança. */
   private setFluid(x: number, y: number, z: number, state: number): void {
+    const previous = this.world.getBlock(x, y, z);
     if (!this.world.setBlock(x, y, z, state, 'physics')) return;
+    const before = defOf(previous);
+    const after = defOf(state);
+    if (before.emission !== after.emission || before.opaque !== after.opaque) {
+      this.onChanged?.(x, y, z, previous, state);
+    }
     this.scheduleAround(x, y, z);
   }
 }

@@ -321,6 +321,7 @@ export class Survival implements EffectTarget {
       taken -= used;
     }
     this.health = Math.max(0, this.health - taken);
+    this.addExhaustion(EXHAUSTION.damage);
     this.lastCause = cause;
     if (!ignoreInvulnerability) this.invulnerable = INVULNERABLE_TICKS;
     this.onDamage?.(scaled, cause);

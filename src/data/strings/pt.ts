@@ -453,6 +453,7 @@ export const PT = {
   'msg.no_trade': 'O aldeão não quer negociar com você',
   // src/game/sleep.ts
   'msg.sleep_night': 'Você só pode dormir à noite',
+  'msg.sleep_dimension': 'Não dá para dormir aqui',
   'msg.sleep_monsters': 'Há monstros por perto',
   // src/game/travel.ts
   'travel.home': 'Voltando para casa…',

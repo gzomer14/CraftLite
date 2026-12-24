@@ -317,6 +317,7 @@ export class Session {
     const headBlock = defOf(this.world.getBlock(bx, head, bz));
 
     this.player.speedFactor = this.survival.effects.speedMultiplier();
+    this.player.canSprint = this.player.mode !== 'survival' || this.survival.canSprint;
     if (this.player.mode === 'survival') {
       // Pés ou cabeça dentro da chama: o corpo inteiro conta, senão dava para
       // atravessar o incêndio agachado.
@@ -440,6 +441,9 @@ export class Session {
     this.lastX = this.player.x;
     this.lastZ = this.player.z;
 
+    if (this.player.jumped) {
+      this.survival.addExhaustion(this.player.sprinting ? EXHAUSTION.sprintJump : EXHAUSTION.jump);
+    }
     if (distance <= 0) return;
     if (this.player.inWater) this.survival.addExhaustion(distance * EXHAUSTION.swimPerBlock);
     else if (this.player.sprinting) this.survival.addExhaustion(distance * EXHAUSTION.sprintPerBlock);
@@ -480,7 +484,8 @@ export class Session {
   useHeld(fresh = true): boolean {
     // Montar num barco vence tudo: o barco fica no chão e a mira acerta o
     // bloco debaixo dele.
-    if (this.vehicles.tryRide()) return true;
+    // Só no aperto: segurando, ele montava e descia a cada tick.
+    if (fresh ? this.vehicles.tryRide() : this.vehicles.isRiding) return true;
     const target = this.interaction.state.target;
     // Quem abriu a porta não coloca bloco nela segurando o botão.
     if (fresh) this.usedBlock = false;

@@ -17,7 +17,7 @@ import { BLOCKS, BLOCK_BY_NAME, makeState } from '../src/data/blocks';
 import { World } from '../src/world/world';
 import { ChunkColumn } from '../src/world/chunk';
 import { createAabb, moveWithCollision, setAabbFromBase } from '../src/world/physics';
-import { facingFromYaw, toggleOpenState } from '../src/game/interaction';
+import { facing4FromLook, toggleOpenState } from '../src/game/interaction';
 
 const out = new Float32Array(MAX_BOXES * BOX_STRIDE);
 
@@ -209,12 +209,13 @@ describe('colisão', () => {
 });
 
 describe('orientação ao colocar', () => {
-  it('o bloco fica de frente para quem olha', () => {
-    // yaw 0 olha para +Z; π/2 para −X (doc 06 §2).
-    expect(facingFromYaw(0)).toBe(2);
-    expect(facingFromYaw(Math.PI)).toBe(3);
-    expect(facingFromYaw(Math.PI / 2)).toBe(1);
-    expect(facingFromYaw(-Math.PI / 2)).toBe(0);
+  it('a direção do olhar é a mesma da câmera e do passo', () => {
+    // A frente é (sin yaw, cos yaw): yaw 0 olha para +Z, π/2 para +X. Este
+    // teste afirmava −X, e travava a placa e a escada espelhadas.
+    expect(facing4FromLook(0)).toBe(2);
+    expect(facing4FromLook(Math.PI)).toBe(3);
+    expect(facing4FromLook(Math.PI / 2)).toBe(0);
+    expect(facing4FromLook(-Math.PI / 2)).toBe(1);
   });
 
   it('porta, portão e alçapão alternam; o resto não', () => {

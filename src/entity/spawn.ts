@@ -147,10 +147,11 @@ export class MobSpawner {
   tick(playerX: number, playerY: number, playerZ: number): void {
     this.tickCount++;
     if (this.tickCount % SPAWN_INTERVAL !== 0) return;
-    if (this.difficulty === 0) return;
 
     const category = CATEGORIES[this.cursor % CATEGORIES.length];
     this.cursor++;
+    // Pacífico tira monstro, não bicho: sem isto a vaca nunca voltava a nascer.
+    if (this.difficulty === 0 && (category === 'hostile' || category === 'neutral')) return;
     this.runCycle(category, playerX, playerY, playerZ);
   }
 

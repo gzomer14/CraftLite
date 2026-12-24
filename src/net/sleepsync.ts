@@ -13,8 +13,10 @@
  */
 
 import { t, tf } from '../core/i18n';
+import { DIM_OVERWORLD } from '../data/dimensions';
 import { trySleep } from '../game/sleep';
 import { isBedAt } from '../world/multiblock';
+import type { World } from '../world/world';
 import type { GameHandles } from '../game/netgate';
 import type { Session } from '../game/session';
 import { MSG, PacketWriter, type PacketReader } from './protocol';
@@ -52,7 +54,7 @@ export class HostSleep<G extends Sleeper> {
     this.baseBed = base;
     blockUse.bed = (x, y, z) => {
       // Sozinho na sala, a cama de sempre.
-      if (this.guests().length === 0 || !isBedAt(this.game.world, x, y, z)) return base(x, y, z);
+      if (this.guests().length === 0 || !canSleepAt(this.game.world, x, y, z)) return base(x, y, z);
       const { session } = this.game;
       session.spawnX = x; session.spawnY = y + 1; session.spawnZ = z;
       const code = this.lieDown(null, x, y, z);
@@ -117,6 +119,11 @@ function wakeUp(session: Session): void {
   session.achievements.event('sleep');
 }
 
+/** Cama de verdade na superfície; no resto, quem responde é a cama de sempre. */
+function canSleepAt(world: World, x: number, y: number, z: number): boolean {
+  return world.dimension === DIM_OVERWORLD && isBedAt(world, x, y, z);
+}
+
 /** A frase de cada resposta. */
 export function sleepText(code: number, inBed: number, total: number): string {
   if (code === SLEEP_DAY) return t('msg.sleep_night');
@@ -136,7 +143,7 @@ export class GuestSleep {
     const { session, world } = game;
     const base = session.blockUse.bed.bind(session.blockUse);
     session.blockUse.bed = (x, y, z) => {
-      if (!isBedAt(world, x, y, z)) return base(x, y, z);
+      if (!canSleepAt(world, x, y, z)) return base(x, y, z);
       session.spawnX = x; session.spawnY = y + 1; session.spawnZ = z;
       this.send(this.w.reset(MSG.SLEEP).i32(x).u16(y).i32(z).view8());
       return true;

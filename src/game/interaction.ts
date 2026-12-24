@@ -8,12 +8,13 @@
  */
 
 import { defOf, makeState, stateBitsOf, AIR, type BlockDef } from '../data/blocks';
-import { MOUNT_CEILING, MOUNT_FLOOR, PISTON_STEP } from '../world/mesh/shapes';
+import { MOUNT_CEILING, MOUNT_FLOOR, chestBits } from '../world/mesh/shapes';
 import { partnerOffset, placeMulti } from '../world/multiblock';
 import { EFFICIENCY } from '../data/enchants';
 import { efficiencyBonus, levelOf } from './enchanting';
 import { itemDef, stackTool, type ItemStack, type ToolSpec } from '../data/items';
 import { createAabb, isSpaceBlocked, setAabbFromBase } from '../world/physics';
+import { hasSupport } from '../world/support';
 import { raycast, type RayHit } from '../world/raycast';
 import type { Player } from '../entity/player';
 import type { World } from '../world/world';
@@ -276,9 +277,9 @@ export class Interaction {
 
     const bits = this.stateForPlacement(blockId, target);
     if (bits < 0) return false;
-    if (!this.hasSupport(blockId, bits, px, py, pz)) return false;
-
     const state = makeState(blockId, bits);
+    // Sem isto, pó e placa colocados no ar cairiam no tick seguinte.
+    if (!hasSupport(this.world, state, px, py, pz)) return false;
     /*
      * Porta e cama ocupam duas células (M8): as duas nascem na mesma chamada,
      * ou nenhuma nasce. A segunda célula passa pelo mesmo teste de "cabe aqui"
@@ -404,26 +405,11 @@ export class Interaction {
     if (def.name === 'dispenser' || def.name === 'dropper') {
       return facing6FromLook(this.player.yaw, this.player.pitch) ^ 1;
     }
+    // A boca da fornalha e a tranca do baú ficam de frente para quem coloca.
+    if (def.name === 'furnace') return look ^ 1;
+    if (shape === 'chest') return chestBits(look ^ 1);
     if (def.name === 'observer') return facing6FromLook(this.player.yaw, this.player.pitch);
     return 0;
-  }
-
-  /**
-   * true se o bloco tem o apoio que a tabela exige (doc 04 §3).
-   *
-   * Sem isto, pó e placa colocados no ar cairiam no tick seguinte — a checagem
-   * de `world/redstone.ts` existe para o apoio que **some depois**, não para
-   * deixar o jogador colocar errado de primeira.
-   */
-  private hasSupport(blockId: number, bits: number, x: number, y: number, z: number): boolean {
-    const def = defOf(makeState(blockId));
-    if (def.support === 'none') return true;
-    let step: readonly [number, number, number] = PISTON_STEP[5];
-    if (def.support === 'mount') step = PISTON_STEP[mountIndexOf(bits & 7)];
-    const support = defOf(this.world.getBlock(x + step[0], y + step[1], z + step[2]));
-    // Cana sobre cana, cacto sobre cacto: a coluna é o próprio apoio.
-    if (def.stackable && support.id === blockId) return true;
-    return support.opaque && support.solid;
   }
 
   private intersectsPlayer(x: number, y: number, z: number): boolean {
@@ -480,13 +466,6 @@ export function mountFromNormal(nx: number, ny: number, nz: number): number {
   if (nx < 0) return 0;
   if (nz > 0) return 3;
   return 2;
-}
-
-/** Índice em `PISTON_STEP` da direção em que fica o apoio de um encaixe. */
-function mountIndexOf(mount: number): number {
-  if (mount === MOUNT_FLOOR) return 5;
-  if (mount === MOUNT_CEILING) return 4;
-  return mount & 3;
 }
 
 /**

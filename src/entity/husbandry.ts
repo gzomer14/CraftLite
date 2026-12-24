@@ -15,7 +15,7 @@ import { AIR, BLOCK_BY_NAME, GRASS_BLOCK, DIRT, blockIdOf, defOf, makeState } fr
 import { DYES } from '../data/dyes';
 import { ITEM_BY_NAME } from '../data/items';
 import type { MobDef } from '../data/mobs';
-import type { MobStore } from './mobstore';
+import { FLAG_PERSISTENT, type MobStore } from './mobstore';
 import type { World } from '../world/world';
 
 /** Bit da variante que marca a ovelha tosquiada; os 4 de baixo são a cor. */
@@ -88,6 +88,7 @@ export function babyVariant(def: MobDef, parent: number): number {
 export function shear(store: MobStore, i: number, def: MobDef, random: () => number): number {
   if (def.traits.woolly !== true || store.isBaby(i) || isSheared(store.variant[i])) return 0;
   store.variant[i] |= SHEARED;
+  store.setFlag(i, FLAG_PERSISTENT, true);
   return 1 + Math.floor(random() * 3);
 }
 
@@ -96,6 +97,7 @@ export function dye(store: MobStore, i: number, def: MobDef, color: number): boo
   if (def.traits.woolly !== true) return false;
   if (woolColorOf(store.variant[i]) === color) return false;
   store.variant[i] = (store.variant[i] & SHEARED) | (color & COLOR_MASK);
+  store.setFlag(i, FLAG_PERSISTENT, true);
   return true;
 }
 

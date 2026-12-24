@@ -7,6 +7,7 @@
  * aqui fica o que tem posição no mundo e sobrevive a fechar a tela.
  */
 
+import { positionKey } from '../core/poskey';
 import { BLOCK_BY_NAME, blockIdOf, makeState, stateBitsOf } from '../data/blocks';
 import { ITEM_BY_NAME, type ItemStack } from '../data/items';
 import { rollChestLoot } from '../world/gen/structures';
@@ -305,8 +306,4 @@ export class Tiles {
     this.shown.length = 0;
     this.openLids.length = 0;
   }
-}
-
-function positionKey(x: number, y: number, z: number): number {
-  return ((x & 0x3ffffff) * 0x4000000 + (z & 0x3ffffff)) * 128 + y;
 }

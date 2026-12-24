@@ -29,10 +29,14 @@ export type BlockShape =
  *
  * `below` = um bloco opaco embaixo (pó, placa de pressão, repetidor, tocha de
  * chão); `mount` = o bloco na direção em que ele está encaixado, nos bits 0..2
- * do estado (alavanca, botão). Quem perde o apoio cai como item — a checagem é
- * de `world/redstone.ts`, que já visita essas posições.
+ * do estado (alavanca, botão). Quem perde o apoio cai como item — a regra está
+ * em `world/support.ts`, e quem visita as posições é `world/redstone.ts`.
+ *
+ * Os três da revisão de 2026-12-24 aceitam **qualquer** sólido, não só o opaco:
+ * `floor` = o bloco embaixo (porta); `wall` = o bloco na direção dos bits 0..1
+ * (escada de mão, quadro, moldura); `floor_or_wall` = um dos dois (placa).
  */
-export type SupportKind = 'none' | 'below' | 'mount';
+export type SupportKind = 'none' | 'below' | 'mount' | 'floor' | 'wall' | 'floor_or_wall';
 
 /**
  * Bloco que ocupa **duas células** (M8): porta e cama.
@@ -321,11 +325,11 @@ const SPECS: BlockSpec[] = [
   { id: 52, name: 'crafting_table', display: 'Bancada', hardness: 2.5, ...wood(),
     tex: { top: 'block/crafting_table_top', side: 'block/crafting_table_side', bottom: 'block/oak_planks' } },
   { id: 53, name: 'furnace', display: 'Fornalha', hardness: 3.5, ...rock(),
-    tex: { top: 'block/furnace_top', side: 'block/furnace_side', bottom: 'block/furnace_top' } },
+    tex: { top: 'block/furnace_top', side: 'block/furnace_side', bottom: 'block/furnace_top', front: 'block/furnace_front' } },
   // Forma de baú desde o M8: caixa, tampa e tranca, menor que o bloco.
   { id: 54, name: 'chest', display: 'Baú', hardness: 2.5, ...wood(), opaque: false,
     shape: 'chest', lightAttenuation: 0,
-    tex: { top: 'block/chest_top', side: 'block/chest_side', bottom: 'block/chest_top' } },
+    tex: { top: 'block/chest_top', side: 'block/chest_side', bottom: 'block/chest_top', front: 'block/chest_front' } },
   // A tocha gruda no chão ou na parede (`support: 'mount'`), como alavanca e
   // botão: quem mina o apoio derruba a tocha.
   { id: 55, name: 'torch', display: 'Tocha', shape: 'torch', solid: false,
@@ -339,9 +343,9 @@ const SPECS: BlockSpec[] = [
   { id: 58, name: 'bookshelf', display: 'Estante', tex: 'block/bookshelf', hardness: 1.5, ...wood() },
   { id: 59, name: 'ladder', display: 'Escada de Mão', tex: 'block/ladder', shape: 'ladder',
     hardness: 0.4, solid: false, opaque: false, lightAttenuation: 0, climbable: true,
-    ...wood() },
+    support: 'wall', ...wood() },
   { id: 60, name: 'oak_door', display: 'Porta de Carvalho', tex: 'block/oak_door', shape: 'door',
-    hardness: 3, opaque: false, lightAttenuation: 0, ...wood(),
+    hardness: 3, opaque: false, lightAttenuation: 0, support: 'floor', ...wood(),
     multi: { other: 'oak_door_top', at: 'above', root: true } },
   { id: 61, name: 'oak_fence', display: 'Cerca de Carvalho', tex: 'block/oak_planks', shape: 'fence',
     hardness: 2, opaque: false, lightAttenuation: 0, ...wood() },
@@ -411,10 +415,11 @@ const SPECS: BlockSpec[] = [
     opaque: false, lightAttenuation: 0, hardness: 0.7, tool: 'pickaxe', sound: 'metal',
     support: 'below', stages: railStages('block/rail', 'block/rail_curved') },
   { id: 79, name: 'oak_sign', display: 'Placa de Carvalho', tex: 'block/oak_sign', shape: 'sign',
-    solid: false, opaque: false, lightAttenuation: 0, hardness: 1, ...wood() },
+    solid: false, opaque: false, lightAttenuation: 0, hardness: 1,
+    support: 'floor_or_wall', ...wood() },
   { id: 80, name: 'painting', display: 'Quadro', tex: 'block/painting', shape: 'painting',
     solid: false, opaque: false, lightAttenuation: 0, hardness: 0.2, sound: 'wood',
-    stages: paintingStages() },
+    support: 'wall', stages: paintingStages() },
 ];
 
 /**
@@ -675,7 +680,7 @@ SPECS.push(
    */
   { id: 128, name: 'furnace_lit', display: 'Fornalha', hardness: 3.5, ...rock(),
     emission: 13, itemless: true,
-    tex: { top: 'block/furnace_top', side: 'block/furnace_lit', bottom: 'block/furnace_top' } },
+    tex: { top: 'block/furnace_top', side: 'block/furnace_side', bottom: 'block/furnace_top', front: 'block/furnace_lit' } },
 );
 
 /**
@@ -698,7 +703,7 @@ function doorSpecs(): BlockSpec[] {
     out.push({
       id: id++, name, display: `Porta de ${material.display}`, shape: 'door',
       tex: `block/${name}`, hardness: 3, opaque: false, lightAttenuation: 0,
-      tool: 'axe', sound: 'wood', flammable: 5, fuel: 200,
+      tool: 'axe', sound: 'wood', flammable: 5, fuel: 200, support: 'floor',
       multi: { other: `${name}_top`, at: 'above', root: true },
     });
     out.push({
@@ -944,7 +949,7 @@ function cozySpecs(): BlockSpec[] {
       tex: { top: 'block/flower_pot_top', side: 'block/flower_pot', bottom: 'block/flower_pot' } },
     { id: 250, name: 'item_frame', display: 'Moldura de Item', shape: 'item_frame',
       tex: 'block/item_frame', solid: false, opaque: false, lightAttenuation: 0, hardness: 0,
-      sound: 'wood' },
+      sound: 'wood', support: 'wall' },
   ];
   let id = 251;
   for (const log of STRIPPABLE) {

@@ -12,6 +12,28 @@ e do README — elas não têm grid por arquivo porque o registro não existia a
 
 ---
 
+## 2026-12-24 18:12 UTC · Dois bugs achados ao fazer a correnteza
+
+**Pedido do usuário** — o mesmo da sessão seguinte (“Pode seguir com todas as melhorias levantadas no
+documento”); os bugs entram antes da 3ª entrega porque um deles perde itens.
+
+**Resultado.** A chave de posição não cabia num double com X negativo, e a água que cai alagava tudo.
+
+| Ação | Arquivo | O que mudou |
+|---|---|---|
+| `+` | `src/core/poskey.ts` | A chave de posição, uma só, em 53 bits. |
+| `~` | `src/game/tiles.ts`, `src/game/signs.ts`, `src/entity/minecart.ts`, `src/entity/spawnerblocks.ts` | Usam a chave única. |
+| `~` | `src/world/rails.ts`, `src/world/redstone.ts`, `src/world/redstoneplates.ts`, `src/world/redstoneroles.ts` | Idem. |
+| `~` | `src/world/fluids.ts` | Idem; só corre para os lados o fluido que não tem para onde descer. |
+| `+` | `tests/poskey.test.ts` | 3 casos. |
+| `~` | `tests/fluids.test.ts` | Torre, secagem e vala ao lado do mar. |
+| `~` | `README.md`, `docs/15-status.md`, `docs/16-auditoria.md` | Métricas, correções e esta sessão. |
+
+**Verificação.** 2.682 testes em 141 arquivos, lint, build e orçamento (322,5 KB em português, 336,0 KB
+em inglês). Os testes novos ficam vermelhos com a chave e com a regra antigas.
+
+---
+
 ## 2026-12-24 18:07 UTC · Ferramentas seguradas pelo cabo
 
 **Pedido do usuário** — “as ferramentas elas ficam muito estranhas na mão [...] a ponta virada para
@@ -32,7 +54,43 @@ para a frente; comida, lingote e frasco ficam quase de frente. Continua uma draw
 
 **Verificação.** 2.650 testes em 139 arquivos, lint, build e orçamento de 350 KB (320,9 KB em
 português, 334,3 KB em inglês); `npm run smoke` (15 passos). Visto no Chromium, em 640×360 com toque e em 800×360,
-nos estilos Nítido e Clássico. Nada foi visto em aparelho, e o WebGL1 não foi exercitado.
+nos estilos Nítido e Clássico. Nada foi visto em aparelho, e o WebGL1 não foi exercitado. Depois de
+juntar a 2ª entrega da revisão (conflito só nestes documentos): 2.690 testes em 141 arquivos, 323,3 KB
+em português e 336,8 KB em inglês.
+
+---
+
+## 2026-12-24 17:56 UTC · Melhorias do relatório, 2 de 4: o que estava pela metade
+
+**Pedido do usuário** — “Pode seguir com todas as melhorias levantadas no documento, gostei delas”.
+
+**Resultado.** Os sete itens de "Feito pela metade" do relatório: coisa que um doc pedia, ou que o
+código já tinha preparado, e que ninguém ligava. As sete pendências saíram do doc 15 §5.
+
+| Ação | Arquivo | O que mudou |
+|---|---|---|
+| `~` | `src/game/vehicles.ts`, `src/game/sessionbuild.ts`, `src/input/playeractions.ts` | Bater em barco e carrinho os recolhe. |
+| `~` | `src/game/interaction.ts` | Fornalha e baú de frente para quem coloca; apoio pela regra única. |
+| `~` | `src/world/mesh/shapes.ts`, `src/world/mesh/complex.ts` | Baú girado pela frente (bits 1..2). |
+| `~` | `src/data/textures.ts` | `furnace_front`, `chest_front`; lados sem boca e sem fechadura. |
+| `+` | `src/entity/stare.ts` | Encarar o enderman. |
+| `~` | `src/data/mobs.ts`, `src/entity/mobs.ts` | Traço `angryWhenStared`; `provoke` com som. |
+| `~` | `src/entity/player.ts`, `src/main.ts` | Degrau suave na câmera; confere a cama ao renascer. |
+| `+` | `src/world/support.ts` | A regra de apoio, antes em duas cópias. |
+| `~` | `src/data/blocks.ts`, `src/world/redstone.ts` | Apoios `floor`, `wall` e `floor_or_wall`. |
+| `~` | `src/game/spawnplacement.ts`, `src/data/strings/pt.ts`, `src/data/strings/en.ts` | Cama que sumiu ou foi tapada. |
+| `+` | `src/game/herdsave.ts` | Bichos do jogador no save. |
+| `~` | `src/game/savegame.ts`, `src/save/savemanager.ts`, `src/save/archive.ts` | Gravam, leem e exportam os bichos (arquivo v4). |
+| `~` | `src/entity/mobcare.ts`, `src/entity/husbandry.ts`, `src/entity/ai/goals.ts` | Atrair, tosquiar e tingir tornam o bicho do jogador. |
+| `~` | `src/game/session.ts` | Liga o olhar, o golpe no veículo e o que cai sem apoio. |
+| `+` | `tests/halfdone.test.ts` | 34 casos. |
+| `~` | `tests/archive.test.ts`, `tests/dimensionrace.test.ts`, `tests/texgen.test.ts` | Acompanham a v4 do arquivo, os bichos na sessão e a frente da fornalha e do baú. |
+| `~` | `README.md`, `docs/15-status.md`, `docs/16-auditoria.md` | Métricas, correções e esta sessão. |
+
+**Verificação.** 2.677 testes em 140 arquivos, lint, build e orçamento de 350 KB (322,6 KB em
+português, 336,1 KB em inglês); `npm run smoke` (15 passos). No Chromium: os quatro lados da fornalha
+e do baú, um barco recolhido segurando o mouse, e o lobo domado gravado no IndexedDB. Nada foi visto
+em aparelho, e a sala em rede não foi testada com estas mudanças.
 
 ---
 

@@ -7,8 +7,10 @@
  * aqui fica só o que liga o jogador a elas.
  */
 
-import { BOAT_SEAT_HEIGHT, Boats } from '../entity/boat';
-import { CART_SEAT_HEIGHT, type Minecarts } from '../entity/minecart';
+import { BOAT_SEAT_HEIGHT, BOAT_WIDTH, Boats } from '../entity/boat';
+import { CART_SEAT_HEIGHT, CART_WIDTH, type Minecarts } from '../entity/minecart';
+import { rayBoxDistance, wallDistance } from '../entity/mobpick';
+import { ITEM_BY_NAME, type ItemStack } from '../data/items';
 import type { Player } from '../entity/player';
 import type { World } from '../world/world';
 
@@ -16,6 +18,13 @@ import type { World } from '../world/world';
 const BOAT_MOUNT_RANGE = 2.5;
 /** Alcance para montar num carrinho — menor: ele é menor que o barco. */
 const CART_MOUNT_RANGE = 1.8;
+/** Altura da caixa que o golpe acerta, nos dois. */
+const HULL_HEIGHT = 0.6;
+/**
+ * Ticks batendo até o veículo soltar (meio segundo). Não é instantâneo para
+ * que minerar ao lado do trilho não recolha o carrinho por acidente.
+ */
+const BREAK_TICKS = 10;
 
 /**
  * Um veículo serializado (M7). `dir` só existe no carrinho: o barco anda para
@@ -30,23 +39,32 @@ export interface VehicleRecord {
   dir?: number;
 }
 
+/** O que montar e quebrar um veículo faz no resto do jogo. */
+export interface VehicleEvents {
+  /** Montou: vira conquista da primeira vez. */
+  mounted(kind: 'boat' | 'minecart'): void;
+  drop(stack: ItemStack, x: number, y: number, z: number): void;
+  sound(name: string, x: number, y: number, z: number): void;
+}
+
 export class Vehicles {
   readonly boats = new Boats();
   readonly carts: Minecarts;
   private readonly player: Player;
-  /** Conquista ao montar pela primeira vez (`boat`, `minecart`). */
-  private readonly onMount: (kind: 'boat' | 'minecart') => void;
+  private readonly events: VehicleEvents;
   /** Índice do barco que o jogador pilota, ou −1. */
   private riding = -1;
   /** Índice do carrinho que o jogador pilota, ou −1. Nunca os dois ao mesmo tempo. */
   private ridingCart = -1;
+  /** Ticks seguidos batendo no veículo mirado (`strikeAlong`). */
+  private strikes = 0;
+  /** O golpe já recolheu um veículo; nada mais quebra até soltar o botão. */
+  private spent = false;
 
-  constructor(
-    player: Player, carts: Minecarts, onMount: (kind: 'boat' | 'minecart') => void,
-  ) {
+  constructor(player: Player, carts: Minecarts, events: VehicleEvents) {
     this.player = player;
     this.carts = carts;
-    this.onMount = onMount;
+    this.events = events;
   }
 
   get isRiding(): boolean {
@@ -74,14 +92,82 @@ export class Vehicles {
     const cart = this.carts.findNear(p.x, p.y, p.z, CART_MOUNT_RANGE);
     if (cart >= 0) {
       this.ridingCart = cart;
-      this.onMount('minecart');
+      this.events.mounted('minecart');
       return true;
     }
     const index = this.boats.findNear(p.x, p.y, p.z, BOAT_MOUNT_RANGE);
     if (index < 0) return false;
     this.riding = index;
-    this.onMount('boat');
+    this.events.mounted('boat');
     return true;
+  }
+
+  /**
+   * Bate no veículo mirado (revisão de 2026-12-24): até aqui não havia como
+   * recolher um barco nem um carrinho depois de postos no mundo.
+   *
+   * Devolve true enquanto o golpe é do veículo — o chamador usa isso para não
+   * quebrar o bloco atrás dele, inclusive logo depois de o veículo sair, com o
+   * botão ainda apertado. Quem está pilotando não bate no próprio veículo.
+   */
+  strikeAlong(world: World, dx: number, dy: number, dz: number): boolean {
+    if (this.spent) return true;
+    const p = this.player;
+    const oy = p.y + p.eyeHeight;
+    let boat = -1;
+    let cart = -1;
+    let best = p.reach;
+    for (let i = 0; i < this.boats.active; i++) {
+      if (i === this.riding) continue;
+      const d = hullDistance(p.x, oy, p.z, dx, dy, dz,
+        this.boats.x[i], this.boats.y[i], this.boats.z[i], BOAT_WIDTH / 2);
+      if (d >= 0 && d < best) { best = d; boat = i; }
+    }
+    for (let i = 0; i < this.carts.active; i++) {
+      if (i === this.ridingCart) continue;
+      const d = hullDistance(p.x, oy, p.z, dx, dy, dz,
+        this.carts.x[i], this.carts.y[i], this.carts.z[i], CART_WIDTH / 2);
+      if (d >= 0 && d < best) { best = d; cart = i; boat = -1; }
+    }
+    if ((boat < 0 && cart < 0) || wallDistance(world, p.x, oy, p.z, dx, dy, dz, best) < best) {
+      this.strikes = 0;
+      return false;
+    }
+    if (++this.strikes < BREAK_TICKS && p.mode !== 'creative') return true;
+
+    this.strikes = 0;
+    this.spent = true;
+    const pool = cart >= 0 ? this.carts : this.boats;
+    const index = cart >= 0 ? cart : boat;
+    const x = pool.x[index];
+    const y = pool.y[index];
+    const z = pool.z[index];
+    if (cart >= 0) this.removeCart(cart);
+    else this.removeBoat(boat);
+    this.events.sound(cart >= 0 ? 'break/metal' : 'break/wood', x, y, z);
+    // No criativo o item não cai: a mão de lá não gastou nenhum para pôr.
+    const item = ITEM_BY_NAME.get(cart >= 0 ? 'minecart' : 'boat');
+    if (item !== undefined && p.mode === 'survival') {
+      this.events.drop({ item: item.id, count: 1, damage: 0 }, x, y + 0.3, z);
+    }
+    return true;
+  }
+
+  /** O botão de quebrar foi solto. */
+  strikeEnd(): void {
+    this.strikes = 0;
+    this.spent = false;
+  }
+
+  /** Tira do pool, que troca com o último: quem pilotava o último muda de índice. */
+  private removeBoat(i: number): void {
+    this.boats.removeAt(i);
+    if (this.riding === this.boats.active) this.riding = i;
+  }
+
+  private removeCart(i: number): void {
+    this.carts.removeAt(i);
+    if (this.ridingCart === this.carts.active) this.ridingCart = i;
   }
 
   /**
@@ -161,4 +247,14 @@ export class Vehicles {
     this.riding = -1;
     this.ridingCart = -1;
   }
+}
+
+/** Distância do raio até a caixa de um veículo pousado em `(x, y, z)`, ou −1. */
+function hullDistance(
+  ox: number, oy: number, oz: number, dx: number, dy: number, dz: number,
+  x: number, y: number, z: number, half: number,
+): number {
+  return rayBoxDistance(
+    ox, oy, oz, dx, dy, dz, x - half, y, z - half, x + half, y + HULL_HEIGHT, z + half,
+  );
 }

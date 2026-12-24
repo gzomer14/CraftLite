@@ -69,7 +69,7 @@ import { ScreenMode } from './ui/screenmode';
 import { TouchUi } from './ui/touchui';
 import { DebugOverlay } from './ui/debug';
 import { SEA_LEVEL, type ChunkColumn } from './world/chunk';
-import { trySpawn } from './game/spawnplacement';
+import { settleAtBed, trySpawn } from './game/spawnplacement';
 import { ChunkPipeline, type MeshResult } from './world/pipeline';
 import { World } from './world/world';
 import { MapScreen } from './ui/screens/mapscreen';
@@ -543,6 +543,7 @@ async function boot(): Promise<void> {
       }
 
       if (!spawned) {
+        if (session.bedUnchecked) restored = settleAtBed(session, meta.spawn[0], meta.spawn[2]);
         spawned = trySpawn(world, player, restored);
         player.prevX = player.x; player.prevY = player.y; player.prevZ = player.z;
       } else if (session.travel.isTravelling) {
@@ -603,10 +604,10 @@ async function boot(): Promise<void> {
 
       const camera = renderer.camera;
       camera.prevX = player.prevX;
-      camera.prevY = player.prevY + player.eyeHeight;
+      camera.prevY = player.prevY + player.eyeHeight + player.prevStepOffset;
       camera.prevZ = player.prevZ;
       camera.x = player.x;
-      camera.y = player.y + player.eyeHeight;
+      camera.y = player.y + player.eyeHeight + player.stepOffset;
       camera.z = player.z;
       camera.prevYaw = player.yaw; camera.yaw = player.yaw;
       camera.prevPitch = player.pitch; camera.pitch = player.pitch;

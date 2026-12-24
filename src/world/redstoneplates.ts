@@ -7,9 +7,10 @@
  * ninguém andar nelas.
  */
 
+import { positionKey, xOfKey, yOfKey, zOfKey } from '../core/poskey';
 import { blockIdOf, makeState, stateBitsOf } from '../data/blocks';
 import {
-  FOOT_EPSILON, KIND_PLATE, ROLES, positionKey, xOfKey, yOfKey, zOfKey, type CircuitWriter,
+  FOOT_EPSILON, KIND_PLATE, ROLES, type CircuitWriter,
 } from './redstoneroles';
 
 export class PressurePlates {

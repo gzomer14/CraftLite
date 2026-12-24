@@ -8,6 +8,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { ChunkPipeline, type WorkerLike } from '../src/world/pipeline';
+import { MobStore } from '../src/entity/mobstore';
 import { World } from '../src/world/world';
 import { ChunkColumn } from '../src/world/chunk';
 import { SaveManager } from '../src/save/savemanager';
@@ -489,12 +490,13 @@ describe('o save respondendo durante a troca de dimensão', () => {
     };
   }
 
-  /** `SaveGame` precisa de pouco da sessão: baús, placas, veículos e itens no chão. */
+  /** `SaveGame` precisa de pouco da sessão: baús, placas, veículos, itens no chão e bichos. */
   const stubSession = (): Session => ({
     tiles: { saved: [], restore: () => { /* nada */ } },
     signs: { records: () => [], restore: () => { /* nada */ } },
     vehicles: { snapshot: () => [], restore: () => { /* nada */ } },
     items: { snapshot: () => [], restore: () => { /* nada */ } },
+    mobs: { store: new MobStore(4) },
   }) as unknown as Session;
 
   it('a leitura espera a troca terminar, e sai na chave nova', async () => {

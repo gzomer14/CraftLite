@@ -212,9 +212,10 @@ describe('miniatura no arquivo (v2)', () => {
      * mão — cabeçalho v1 e **nada** depois das dimensões — e confere que o
      * leitor atual não tropeça procurando o campo novo.
      */
-    const v3 = packArchive(sampleArchive());
-    // Sem miniatura, 1 byte de tamanho. O diário vazio ocupa mais 4 (2, [], 0).
-    const v1 = v3.slice(0, -5);
+    const latest = packArchive(sampleArchive());
+    // Sem miniatura, 1 byte de tamanho. O diário vazio ocupa mais 4 (2, [], 0)
+    // e a lista de bichos vazia, 3 (2, []).
+    const v1 = latest.slice(0, -8);
     v1[MAGIC.length] = 1;
     const back = unpackArchive(v1);
     expect(back.version).toBe(1);
@@ -222,13 +223,13 @@ describe('miniatura no arquivo (v2)', () => {
     expect(back.dimensions.length).toBe(sampleArchive().dimensions.length);
   });
 
-  it.each([1, 2, 3])('importa os campos da v%i e recusa o último campo incompleto', async (version) => {
+  it.each([1, 2, 3, 4])('importa os campos da v%i e recusa o último campo incompleto', async (version) => {
     const db = fakeDb();
     const archive = sampleArchive();
     archive.thumbnail = new Uint8Array([137, 80, 78, 71]);
     const bytes = packArchive(archive);
-    // Diário vazio ocupa 4 bytes, a miniatura com o tamanho ocupa 5.
-    const data = bytes.slice(0, bytes.length - [0, 9, 4, 0][version]);
+    // Bichos vazios ocupam 3 bytes, o diário vazio 4, a miniatura com o tamanho 5.
+    const data = bytes.slice(0, bytes.length - [0, 12, 7, 3, 0][version]);
     data[MAGIC.length] = version;
     await expect(importWorld(asDb(db), data.slice(0, -1))).rejects.toThrow(ArchiveError);
     expect(db.stores.size).toBe(0);
@@ -237,6 +238,7 @@ describe('miniatura no arquivo (v2)', () => {
     expect(await db.get(STORE_SETTINGS, meta.id + '.tiles')).toEqual(archive.dimensions[0].tiles);
     expect(await db.loadThumbnail(meta.id)).toEqual(version >= 2 ? archive.thumbnail : undefined);
     expect(unpackArchive(data).items).toEqual(version >= 3 ? [] : undefined);
+    expect(unpackArchive(data).mobs).toEqual(version >= 4 ? [] : undefined);
   });
 
   it('a miniatura acompanha o mundo exportado e o importado', async () => {

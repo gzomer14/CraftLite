@@ -9,8 +9,8 @@
 > Os documentos 00 a 14 são **normativos**: descrevem o que o jogo deve ser. Este é **descritivo**:
 > reflete o código de hoje e é atualizado ao fim de cada entrega.
 
-**Última atualização:** 2026-12-24 18:07 UTC — **ferramentas na mão** seguradas pelo cabo (§4), depois das **melhorias visuais** da revisão de 24/12 (1ª de quatro
-entregas pedidas pelo usuário; faltam o que estava pela metade, as ideias novas e os bichos do M27).
+**Última atualização:** 2026-12-24 18:21 UTC — **ferramentas na mão** seguradas pelo cabo (§4), depois de **o que estava pela metade** na revisão de 24/12 (2ª de
+quatro entregas pedidas pelo usuário; faltam as ideias novas e os bichos do M27).
 O M35 segue como o último marco implementado; no código vem o M36 e, em aparelhos físicos, o M22.
 Veja os [critérios de aceite no roadmap](14-roadmap.md#estabilização-antes-do-m27).
 
@@ -78,8 +78,8 @@ O multijogador saiu do escopo do M7 por decisão do usuário (2026-09-13) e volt
 
 ## 2. Métricas atuais
 
-Em 24/12/2026, os quatro portões confirmaram 2.650 testes em 139 arquivos, lint e build verdes,
-320,9 KB em português e 334,3 KB em inglês com gzip. Até o M36, use
+Em 24/12/2026, os quatro portões confirmaram 2.690 testes em 141 arquivos, lint e build verdes,
+323,3 KB em português e 336,8 KB em inglês com gzip. Até o M36, use
 `SIZE_BUDGET_KB=350 npm run size` para reproduzir o limite do CI.
 O Chromium local confirmou jogo, mods, encaixe, atualização offline e aviso de rede. Sem candidatos
 locais neste ambiente, a conexão entre dois navegadores foi verificada no [GitHub Actions](https://github.com/gzomer14/CraftLite/actions/runs/49163986636).
@@ -88,9 +88,9 @@ As demais medições são do fechamento do M32 ou da data indicada em cada linha
 
 | | Valor | Orçamento | Fonte |
 |---|---|---|---|
-| Bundle (gzip, o jogo sem mod) | **320,9 KB em português** (folga 29,1) e **334,3 em inglês** (inclui 13,4 do pacote `l/`). Antes das ferramentas na mão eram 320,1 e 333,5 KB. Antes das melhorias visuais eram 316,1 e 329,5 KB. Antes da revisão de 24/12 eram 315,6 e 329,1 KB. Antes do M35 eram 315,2 e 328,6 KB. Antes do M34 eram 315,2 e 328,5 KB. Antes do M33 eram 313,8 e 327,1 KB. O M32 somou 8,1 (o CSS das telas e os ícones). Eram 305,7 e 318,7 ao fechar o M26 (+6,1), 299,6 e 312,5 ao fechar o M25, e 311,2 nos dois antes dele (311,0 antes do M24; 308,3 antes do M23; a série completa está no [histórico](15-historico.md)). O orçamento cobra o inglês, o caminho mais pesado | < 350 KB | `npm run size` |
+| Bundle (gzip, o jogo sem mod) | **323,3 KB em português** (folga 26,7) e **336,8 em inglês** (inclui 13,5 do pacote `l/`). Antes das ferramentas na mão eram 322,5 e 336,0 KB. Antes da 2ª entrega da revisão de 24/12 eram 320,1 e 333,5 KB. Antes das melhorias visuais eram 316,1 e 329,5 KB. Antes da revisão de 24/12 eram 315,6 e 329,1 KB. Antes do M35 eram 315,2 e 328,6 KB. Antes do M34 eram 315,2 e 328,5 KB. Antes do M33 eram 313,8 e 327,1 KB. O M32 somou 8,1 (o CSS das telas e os ícones). Eram 305,7 e 318,7 ao fechar o M26 (+6,1), 299,6 e 312,5 ao fechar o M25, e 311,2 nos dois antes dele (311,0 antes do M24; 308,3 antes do M23; a série completa está no [histórico](15-historico.md)). O orçamento cobra o inglês, o caminho mais pesado | < 350 KB | `npm run size` |
 | Pedaço "depois" (`u/`) | **4,8 KB**: exportar e importar mundo, créditos, editor de placa, cota cheia; baixado na primeira vez que se usa uma delas, e no precache (abre offline) | fora do orçamento de abertura | `npm run size` |
-| Testes | **2650**, 139 arquivos (2642 antes das ferramentas na mão, 2629 antes das melhorias visuais, 2587 antes da revisão de 24/12, 2582 antes do M35, 2557 antes do M34, 2539 antes do M33, 2524 antes do M32, 2436 antes do M26; 2424 antes do M25; 2423 antes do M24; 2404 antes do M23) | manter verde | `npm test` |
+| Testes | **2690**, 141 arquivos (2682 antes das ferramentas na mão, 2642 antes da 2ª entrega da revisão de 24/12, 2629 antes das melhorias visuais, 2587 antes da revisão de 24/12, 2582 antes do M35, 2557 antes do M34, 2539 antes do M33, 2524 antes do M32, 2436 antes do M26; 2424 antes do M25; 2423 antes do M24; 2404 antes do M23) | manter verde | `npm test` |
 | Smoke test de navegador | **15 passos verdes** com cota cheia, importação interrompida, falha na leitura dos baús, persistência de blocos, Shift, pilhas nomeadas e duas recargas com itens em trânsito | verde | `npm run smoke` |
 | Atualização offline (M35) | Após o 503 e após a instalação completa, carregou o terreno e salvou em PT e EN | verde | `npm run smoke:pwa` |
 | Sem endereço local (M35) | Anfitrião e convidado recebem aviso e podem tentar de novo sem exibir QR ou código | verde | `npm run smoke:ice` |
@@ -244,6 +244,15 @@ Bugs de marcos fechados corrigidos depois, desde 2026-09-27. **Os de antes (≈1
 | Data | Onde | O que era |
 |---|---|---|
 | 2026-12-24 | `render/handpose.ts` (novo), `render/hand.ts`, `render/itemmodel.ts`, `data/itemart.ts` | **Ferramenta na mão parecia uma tira torta**: o giro era fixo no eixo da câmera, e no canto de uma tela larga a chapa ficava de perfil, com a ponta para a direita. Agora ferramenta e item giram a partir do raio de visão, a ferramenta é presa pelo cabo (`GRIPS`, uma linha por silhueta) e o golpe gira em volta do punho. A lateral busca a cor por dentro do contorno, e a espada ganhou guarda. O verso da casca é descartado e o quad vai só até o desenho, o que segura o custo. Bloco e mão vazia não mudaram. |
+| 2026-12-24 | `core/poskey.ts` (novo) e os sete módulos que tinham a cópia | **Com X negativo, posições empilhadas viravam uma só**: a chave tinha 59 bits e um double guarda 53, então o Y se perdia. Dois baús ou fornalhas um sobre o outro dividiam o registro, e colocar o segundo **apagava o que havia no primeiro**; placa, trilho, circuito e água perdiam atualizações em metade do mundo. A chave nunca foi para o save. |
+| 2026-12-24 | `world/fluids.ts` | **Água (e lava) caindo se espalhava para os lados em cada andar**: um balde no alto de uma torre de 13 blocos passava de 30 mil células, 512 por tick. Agora cai em colunas e só se espalha onde pousa. O que já alagou num mundo antigo escorre quando alguém mexer por perto. |
+| 2026-12-24 | `game/vehicles.ts`, `input/playeractions.ts` | **Barco e carrinho não podiam ser recolhidos**: `removeAt` existia sem chamador. Meio segundo batendo solta o item; quem pilota outro continua montado. |
+| 2026-12-24 | `game/interaction.ts`, `world/mesh/shapes.ts`, `world/mesh/complex.ts`, `data/textures.ts` | **Fornalha e baú nasciam sempre virados para o mesmo lado** (doc 06 §5). Boca e fechadura só na frente. A frente do baú mora nos bits 1..2, com zero em +Z: o baú antigo fica como estava; a **fornalha antiga passa a mostrar a boca só em +X**. |
+| 2026-12-24 | `entity/stare.ts` | Encarar a cabeça do enderman por meio segundo o provoca (doc 07 §2). |
+| 2026-12-24 | `entity/player.ts`, `main.ts` | A câmera saltava ao subir laje e escada: `stepOffset` era calculado e ninguém lia. |
+| 2026-12-24 | `world/support.ts`, `data/blocks.ts` | **Escada de mão, placa, porta, quadro e moldura ficavam no ar** quando o apoio sumia. A regra de apoio, que tinha duas cópias, é uma só; os três tipos novos aceitam qualquer sólido. |
+| 2026-12-24 | `game/spawnplacement.ts` | **Renascer na cama não conferia se ela existia**: agora confere quando a coluna chega, procura lugar ao lado, e sem cama avisa e volta ao começo. |
+| 2026-12-24 | `game/herdsave.ts`, `game/savegame.ts`, `save/archive.ts` | **Lobo domado e criação sumiam** ao sair do mundo e ao atravessar um portal. Vai para o save o bicho em que o jogador mexeu (domado, alimentado, nascido, tosquiado, tingido ou atraído com comida); o selvagem continua nascendo com o chunk. Arquivo exportado na v4. |
 | 2026-12-24 | `render/texgen.ts`, `data/textures.ts`, `data/texturestyle.ts` | **Xadrez miúdo em todo bloco**: o `dither` chega a 25% (`DITHER_GAIN`). Folha com tufos e menos furos, tijolo com a luz do lado certo (relevo negativo no acabamento: traço escuro é fresta), casca com veios. |
 | 2026-12-24 | `data/textures.ts`, `render/shaders/terrain.glsl.ts` | **A lateral da grama era terra multiplicada pelo verde do bioma**, e a franja existia sem uso. Agora `block/grass_side` marca a franja com alfa 0,75 e só ela é tingida; por baixo, terra sem tint. |
 | 2026-12-24 | `data/textures.ts` (`block/water`) | **Mar quase preto**: a receita já era azul e o tint do bioma a multiplicava de novo. |
@@ -301,13 +310,6 @@ As pendências anteriores seguem abaixo, com as verificações de outubro e os r
 
 | Pendência | Onde | Marco que fecha |
 |---|---|---|
-| Barco e carrinho colocados não podem ser recolhidos: `removeAt` existe e ninguém chama (revisão de 24/12) | `entity/boat.ts`, `entity/minecart.ts` | a decidir |
-| Encarar o enderman não o provoca (doc 07 §2): `Mobs.provoke` não é chamado (revisão de 24/12) | `entity/mobs.ts` | a decidir |
-| O degrau não é suavizado na câmera: `stepOffset` é calculado e o render não o usa (revisão de 24/12) | `entity/player.ts`, `main.ts` | a decidir |
-| Fornalha e baú nascem sempre virados para o mesmo lado (doc 06 §5) (revisão de 24/12) | `game/interaction.ts` | a decidir |
-| Bicho domado e criação não vão para o save (doc 11 §1 prevê `entities`) (revisão de 24/12) | `game/savegame.ts` | a decidir |
-| Renascer na cama não confere se ela ainda existe nem se há espaço (revisão de 24/12) | `game/spawnplacement.ts` | a decidir |
-| Escada de mão, placa, porta e quadro ficam no ar quando o apoio some (revisão de 24/12) | `data/blocks.ts` (`support`) | a decidir |
 | O boneco do outro jogador não balança o braço ao bater (só ao andar) | `net/avatars.ts` (`limbSwing` só de passo) | M30 |
 | Inventário e movimento do convidado são confiados — desvio consciente do doc 12 §6; o alcance do pedido de bloco é 10, não 6 (folga do atraso) | `net/host.ts` (comentário do módulo) | M30 (inventário) |
 | O convidado não liga sozinho os mods do anfitrião: recusa com a lista | `net/guest.ts` (`HELLO` com `activeModIds`) | M30 |
@@ -380,8 +382,8 @@ Estão nos comentários dos módulos; os que mudam o que o jogador vê:
 
 **Após a estabilização, retomar o M27** (bichos, doc 14). Cavalo com sela pelo sistema de veículos, gato, coelho,
 peixes vivos, guia e etiqueta de nome. O aceite pede o tick de 20 mobs sem regressão e as vozes
-novas dentro do orçamento de áudio do M25 — que já as gera sob demanda. Folga hoje: 268 camadas,
-34,4 KB de bundle em português, 1,04 MB de áudio no pico. Tela nova (a do cavalo, por exemplo) segue as
+novas dentro do orçamento de áudio do M25 — que já as gera sob demanda. Folga hoje: 266 camadas,
+27,4 KB de bundle em português, 1,04 MB de áudio no pico. Tela nova (a do cavalo, por exemplo) segue as
 sete regras do M32 (doc 14) e entra no `scripts/ui-fit.mjs`.
 
 **Do usuário: o M22** (aparelho e MVP). O roteiro, numa sessão de celular, em ordem:

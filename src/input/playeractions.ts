@@ -47,6 +47,7 @@ export class PlayerActions {
   idle(): void {
     const { session, hand } = this;
     session.interaction.tickBreaking(false, null);
+    session.vehicles.strikeEnd();
     session.cancelEating();
     /*
      * A mão continua animando, parada. Sair antes de `hand.tick()` congela o
@@ -77,7 +78,9 @@ export class PlayerActions {
     // Mob na frente do bloco: o golpe vai nele, não na parede atrás. Vale
     // **nos dois modos** — no criativo o clique caía direto no `tickBreaking`,
     // que quebrava o bloco atrás do bicho.
-    const attacked = breaking && session.combat.attackAlong(dir[0], dir[1], dir[2]);
+    const attacked = breaking && (session.combat.attackAlong(dir[0], dir[1], dir[2])
+      || session.vehicles.strikeAlong(session.world, dir[0], dir[1], dir[2]));
+    if (!breaking) session.vehicles.strikeEnd();
     interaction.tickBreaking(breaking && !attacked, inventory.held);
 
     // Mão: o item do slot, o balanço de bater ou usar, e o passo andado.

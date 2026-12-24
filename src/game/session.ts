@@ -38,7 +38,7 @@ import { XpOrbs } from '../entity/xporb';
 import { Mobs } from '../entity/mobs';
 import { Projectiles } from '../entity/projectile';
 import { Minecarts } from '../entity/minecart';
-import { Vehicles } from './vehicles';
+import type { Vehicles } from './vehicles';
 import { Rails } from '../world/rails';
 import { forwardFrom, createVec3 } from '../core/math';
 import { MobSpawner, capsForTier } from '../entity/spawn';
@@ -58,12 +58,13 @@ import { TRADE_REACH, Villages } from './village';
 import { Trading } from './trading';
 import { SpawnerBlocks } from '../entity/spawnerblocks';
 import { dimensionOf } from '../data/dimensions';
+import { Stare } from '../entity/stare';
 import { Lighting } from '../world/lighting';
 import type { ChunkColumn } from '../world/chunk';
 import type { World } from '../world/world';
 import {
   buildBlockUse, buildCombat, buildCozy, buildDragonFight, buildItemUser, buildTrading, buildTravel,
-  buildVillages, buildWorkbench,
+  buildVehicles, buildVillages, buildWorkbench,
 } from './sessionbuild';
 import { useOnMob } from './mobclick';
 import { arrived, enterDimension } from './dimensionhop';
@@ -136,6 +137,7 @@ export class Session {
   readonly dayNight = new DayNight();
   readonly weather = new Weather();
   readonly achievements = new Achievements();
+  private readonly stare = new Stare();
   /** A primeira hora guiada (M17); a frase vai para o HUD por `ui/objectiveline.ts`. */
   readonly guide = new Guide();
   readonly lighting: Lighting;
@@ -182,6 +184,8 @@ export class Session {
   /** Ponto de renascimento; a cama muda isso. */
   spawnX = 0;
   spawnY = -1;
+  /** Renasceu na cama sem a coluna dela no mundo: falta conferir se ela existe. */
+  bedUnchecked = false;
   spawnZ = 0;
   /** Golpe, escudo, armadura e explosão (`game/playercombat.ts`). */
   readonly combat: PlayerCombat;
@@ -197,7 +201,12 @@ export class Session {
     this.player = player;
     this.events = events;
     const systems = new WorldSystems(world, {
-      spawnDrops: (x, y, z, state) => { dropBlockLoot(this, x, y, z, state); },
+      spawnDrops: (x, y, z, state) => {
+        dropBlockLoot(this, x, y, z, state);
+        // Moldura e placa que caem sem apoio levam o item e o texto junto.
+        this.removeContainerAt(x, y, z);
+        this.signs.remove(x, y, z);
+      },
       drop: (stack, x, y, z) => { this.items.spawn(x, y, z, stack); },
       sound: (name, x, y, z) => { this.events.onSound?.(name, x, y, z); },
     });
@@ -221,7 +230,7 @@ export class Session {
         this.events.onSound?.('block/click', x, y, z);
       },
     });
-    this.vehicles = new Vehicles(player, carts, (kind) => { this.achievements.event(kind); });
+    this.vehicles = buildVehicles(this, events, carts);
     this.travel = buildTravel(this, events);
     this.interaction = new Interaction(world, player, this.lighting);
     this.tiles = new Tiles(world, {
@@ -392,6 +401,7 @@ export class Session {
     // No criativo o jogador não é alvo — mas os mobs continuam andando por aí.
     PLAYER_VIEW.alive = !this.survival.isDead && this.player.mode === 'survival';
 
+    if (PLAYER_VIEW.alive) this.stare.tick(this.mobs, this.world, this.player);
     this.mobs.tick(PLAYER_VIEW);
     this.checkTrade();
     this.spawner.tick(this.player.x, this.player.y, this.player.z);

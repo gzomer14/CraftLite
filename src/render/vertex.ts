@@ -49,6 +49,11 @@ export const FACE_POS_Y = 2;
 export const FACE_NEG_Y = 3;
 export const FACE_POS_Z = 4;
 export const FACE_NEG_Z = 5;
+/**
+ * Planta em cruz: não olha para lado nenhum. Tem a luz de `FACE_POS_Y`, e é por
+ * ela que o shader sabe o que balança (`WAVE`, `shaders/terrain.glsl.ts`).
+ */
+export const FACE_PLANT = 6;
 
 /** Normais por face, na mesma ordem. */
 export const FACE_NORMALS: readonly (readonly [number, number, number])[] = [

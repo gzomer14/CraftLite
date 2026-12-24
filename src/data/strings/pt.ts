@@ -43,6 +43,7 @@ export const PT = {
   'opt.fov': 'Campo de visão',
   'opt.brightness': 'Brilho',
   'opt.dynamic_resolution': 'Resolução dinâmica',
+  'opt.waves': 'Folhas e água em movimento',
   'opt.entity_shadows': 'Sombra de criaturas',
   'opt.hand_item': 'Item na mão',
   'opt.camera_bob': 'Balanço da câmera',

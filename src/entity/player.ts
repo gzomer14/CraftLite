@@ -12,8 +12,9 @@
 import { clamp } from '../core/math';
 import { defOf } from '../data/blocks';
 import {
-  createAabb, isSpaceBlocked, moveWithCollision, setAabbFromBase, type Aabb,
+  createAabb, hasFloorUnder, isSpaceBlocked, moveWithCollision, setAabbFromBase, type Aabb,
 } from '../world/physics';
+import { CURRENT, CURRENT_PUSH, currentAt } from '../world/current';
 import type { World } from '../world/world';
 import { WORLD_HEIGHT } from '../world/chunk';
 
@@ -38,6 +39,8 @@ const DEFAULT_FRICTION = 0.6;
 const AIR_FRICTION = 0.91;
 const AUTO_STEP = 0.6;
 const EPSILON = 0.003;
+/** Quanto o passo de quem está agachado na borda encurta por tentativa. */
+const EDGE_STEP = 0.05;
 
 /**
  * O input do jogador é escalado por 0.98 antes de virar aceleração.
@@ -302,7 +305,15 @@ export class Player {
       }
     }
 
+    if (this.inWater && currentAt(
+      world, Math.floor(this.x), Math.floor(this.y + 0.1), Math.floor(this.z),
+    )) {
+      this.vx += CURRENT.x * CURRENT_PUSH;
+      this.vz += CURRENT.z * CURRENT_PUSH;
+    }
+
     // 4. colisão
+    if (this.sneaking && this.onGround && !this.onLadder) this.holdEdge(world);
     this.moveAndCollide(world);
 
     /*
@@ -416,6 +427,30 @@ export class Player {
     this.vz += (cy * forward + sy * strafe) * acceleration;
   }
 
+  /**
+   * Agachado não cai da borda (revisão de 2026-12-24): encurta o passo até o
+   * corpo ainda ter chão embaixo. Um degrau que o auto-passo subiria de volta
+   * não conta como borda, então dá para descer escada e laje agachado.
+   *
+   * Cada eixo sozinho, e depois os dois juntos: na quina, cada passo separado
+   * tem chão e a diagonal não.
+   */
+  private holdEdge(world: World): void {
+    this.syncAabb();
+    const box = this.aabb;
+    while (this.vx !== 0 && !hasFloorUnder(world, box, this.vx, 0, AUTO_STEP)) {
+      this.vx = shorten(this.vx);
+    }
+    while (this.vz !== 0 && !hasFloorUnder(world, box, 0, this.vz, AUTO_STEP)) {
+      this.vz = shorten(this.vz);
+    }
+    while (this.vx !== 0 && this.vz !== 0
+      && !hasFloorUnder(world, box, this.vx, this.vz, AUTO_STEP)) {
+      this.vx = shorten(this.vx);
+      this.vz = shorten(this.vz);
+    }
+  }
+
   private moveAndCollide(world: World): void {
     this.syncAabb();
     const before = this.y;
@@ -524,4 +559,10 @@ export class Player {
   clampToWorld(): void {
     this.y = clamp(this.y, -16, 200);
   }
+}
+
+/** Passo menor, na mesma direção, até zero (`Player.holdEdge`). */
+function shorten(delta: number): number {
+  if (Math.abs(delta) <= EDGE_STEP) return 0;
+  return delta - Math.sign(delta) * EDGE_STEP;
 }

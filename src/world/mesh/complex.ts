@@ -46,7 +46,7 @@ import {
   railSlopeDir,
 } from './shapes';
 import {
-  FACE_NEG_X, FACE_NEG_Y, FACE_NEG_Z, FACE_POS_X, FACE_POS_Y, FACE_POS_Z,
+  FACE_NEG_X, FACE_NEG_Y, FACE_NEG_Z, FACE_POS_X, FACE_PLANT, FACE_POS_Y, FACE_POS_Z,
 } from '../../render/vertex';
 import type { MeshBuilder } from '../../render/mesh';
 
@@ -99,7 +99,10 @@ export function meshComplex(
         const skyLight = (lightByte >>> 4) & 0xf;
 
         if (kind === CPLX_CROSS) {
-          quads += emitCross(out, x, y, z, tex, blockLight, skyLight, tint);
+          quads += emitCross(
+            out, x, y, z, tex, blockLight, skyLight, tint,
+            tables.sways[id] === 1 ? FACE_PLANT : FACE_POS_Y,
+          );
         } else if (kind === CPLX_TORCH) {
           // A base da tocha de chão encosta no apoio: quando ele é opaco, a
           // tampa de baixo é um quad que ninguém nunca vê.
@@ -206,12 +209,12 @@ function connectionsAt(
  */
 function emitCross(
   out: MeshBuilder, x: number, y: number, z: number,
-  tex: number, blockLight: number, skyLight: number, tint: number,
+  tex: number, blockLight: number, skyLight: number, tint: number, face: number,
 ): number {
   setCorners(x, y, z, 0, 0, 1, 1);
-  out.addPolyQuad(CORNERS, FACE_POS_Y, tex, blockLight, skyLight, tint, true, true);
+  out.addPolyQuad(CORNERS, face, tex, blockLight, skyLight, tint, true, true);
   setCorners(x, y, z, 1, 0, 0, 1);
-  out.addPolyQuad(CORNERS, FACE_POS_Y, tex, blockLight, skyLight, tint, true, true);
+  out.addPolyQuad(CORNERS, face, tex, blockLight, skyLight, tint, true, true);
   return 2;
 }
 

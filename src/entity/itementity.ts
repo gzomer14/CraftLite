@@ -9,8 +9,10 @@
  * 5 minutos.
  */
 
-import { defOf } from '../data/blocks';
+import { WATER, blockIdOf, defOf } from '../data/blocks';
 import { maxStackOf, type ItemStack } from '../data/items';
+import { CURRENT, CURRENT_PUSH, currentAt } from '../world/current';
+import { fluidHeight, fluidLevel } from '../world/fluids';
 import type { World } from '../world/world';
 
 /** Ticks até desaparecer: 5 minutos. */
@@ -46,6 +48,12 @@ const MERGE_RADIUS = 0.75;
 const GRAVITY = -0.04;
 const DRAG = 0.98;
 const GROUND_FRICTION = 0.6;
+/** Item na água: sobe até a tona devagar e deriva com a corrente. */
+const FLOAT_SPEED = 0.05;
+const FLOAT_EASE = 0.2;
+/** Quanto do item fica debaixo da superfície. */
+const FLOAT_DEPTH = 0.12;
+const WATER_FRICTION = 0.9;
 
 export class ItemEntities {
   private readonly x: Float64Array;
@@ -219,8 +227,10 @@ export class ItemEntities {
 
   /** Gravidade, arrasto e colisão simplificada (só o eixo Y importa aqui). */
   private integrate(world: World, i: number): void {
-    this.vy[i] += GRAVITY;
-    this.vy[i] *= DRAG;
+    if (!this.float(world, i)) {
+      this.vy[i] += GRAVITY;
+      this.vy[i] *= DRAG;
+    }
 
     const nextY = this.y[i] + this.vy[i];
     const belowSolid = defOf(world.getBlock(
@@ -249,6 +259,30 @@ export class ItemEntities {
     } else {
       this.vz[i] = 0;
     }
+  }
+
+  /**
+   * Na água o item boia (revisão de 2026-12-24): afundava, e o que caía no mar
+   * ficava no fundo. Devolve false em terra firme.
+   */
+  private float(world: World, i: number): boolean {
+    const x = Math.floor(this.x[i]);
+    const y = Math.floor(this.y[i]);
+    const z = Math.floor(this.z[i]);
+    const here = world.getBlock(x, y, z);
+    if (blockIdOf(here) !== WATER) return false;
+    // Com água em cima a tona é mais alta: sobe sem parar até lá.
+    const covered = blockIdOf(world.getBlock(x, y + 1, z)) === WATER;
+    const target = covered ? y + 2 : y + fluidHeight(fluidLevel(here)) - FLOAT_DEPTH;
+    const rise = (target - this.y[i]) * FLOAT_EASE;
+    this.vy[i] = Math.max(-FLOAT_SPEED, Math.min(FLOAT_SPEED, rise));
+    this.vx[i] *= WATER_FRICTION;
+    this.vz[i] *= WATER_FRICTION;
+    if (currentAt(world, x, y, z)) {
+      this.vx[i] += CURRENT.x * CURRENT_PUSH;
+      this.vz[i] += CURRENT.z * CURRENT_PUSH;
+    }
+    return true;
   }
 
   private tryPickup(i: number, px: number, py: number, pz: number): boolean {

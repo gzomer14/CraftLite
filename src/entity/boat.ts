@@ -14,6 +14,7 @@
  */
 
 import { WATER, blockIdOf, defOf } from '../data/blocks';
+import { CURRENT, CURRENT_PUSH, currentAt } from '../world/current';
 import type { World } from '../world/world';
 
 /** Quantos barcos podem existir ao mesmo tempo. */
@@ -99,6 +100,13 @@ export class Boats {
         this.vy[i] = BUOYANCY;
       } else {
         this.vy[i] += GRAVITY;
+      }
+
+      if (inWater && currentAt(
+        world, Math.floor(this.x[i]), Math.floor(this.y[i]), Math.floor(this.z[i]),
+      )) {
+        this.vx[i] += CURRENT.x * CURRENT_PUSH;
+        this.vz[i] += CURRENT.z * CURRENT_PUSH;
       }
 
       const drag = inWater ? WATER_DRAG : GROUND_DRAG;

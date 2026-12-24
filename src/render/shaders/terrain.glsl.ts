@@ -43,6 +43,28 @@ vec2 turnTile(vec2 uv) {
   return mix(f, f.yx, float((h >> 2) & 1));
 }`;
 
+/**
+ * Folha, planta e água em movimento (M31, revisão de 2026-12-24). Só no vertex,
+ * só no T1 e no T2 em WebGL2 (`WAVE`): no T0 o código nem é compilado. Custa
+ * dois senos por vértice de folha ou planta, e nada por pixel.
+ *
+ * `uWave` = (deriva x, deriva z, tempo, amplitude). As frequências são múltiplos
+ * de 0,1 e o tempo dá a volta em 20π (`terrain.ts`), então ela não aparece.
+ */
+const WAVE_VS = `
+#ifdef WAVE
+uniform vec4 uWave;
+
+vec3 waveOffset(vec3 at, uint face, uint tint, float v) {
+  // Planta: o pé fica e a ponta vai. Folhagem: o bloco inteiro, pela posição.
+  float weight = face == 6u ? 1.0 - v : tint == 2u ? 0.6 : 0.0;
+  if (weight == 0.0) return vec3(0.0);
+  float a = uWave.z * 1.7 + at.x * 0.7 + at.z * 0.4 + at.y * 0.5;
+  float b = uWave.z * 1.3 + at.z * 0.8 - at.x * 0.3;
+  return vec3(sin(a), 0.0, sin(b)) * uWave.w * weight;
+}
+#endif`;
+
 export const TERRAIN_VS_300 = `#version 300 es
 precision highp float;
 
@@ -69,10 +91,12 @@ out float vFogDepth;
 
 ${TINT_TABLE}
 ${LIGHT_FN}
+${WAVE_VS}
 
 const float AO_LEVELS[4] = float[4](0.55, 0.70, 0.85, 1.0);
 // Luz direcional falsa por face — dá volume sem custar nada.
-const float FACE_SHADE[6] = float[6](0.80, 0.80, 1.00, 0.55, 0.90, 0.90);
+// A sétima é a planta em cruz, que não olha para lado nenhum (FACE_PLANT).
+const float FACE_SHADE[7] = float[7](0.80, 0.80, 1.00, 0.55, 0.90, 0.90, 1.00);
 
 void main() {
   uint w0 = aPacked.x;
@@ -97,9 +121,17 @@ void main() {
   float v    = float((w1 >> 27) & 31u);
 
   vec4 world = vec4(uChunkOrigin + local, 1.0);
+#ifdef WAVE
+  world.xyz += waveOffset(world.xyz, face, tint, v);
+#endif
   gl_Position = uViewProj * world;
 
   vUv = vec3(u, v, layer);
+#ifdef WAVE
+  // Água: o desenho deriva por cima e escorre pelos lados (19 ladrilhos por
+  // volta do tempo, para fechar inteiro).
+  if (tint == 3u) vUv.xy += face == 2u ? uWave.xy : vec2(0.0, -fract(uWave.z * 0.302394));
+#endif
 #ifdef GRASS_TURN
   // Topo da grama: UV presa ao mundo, para o giro por bloco não mudar quando
   // o greedy refaz os quads. Ver TURN_FN.
@@ -122,7 +154,7 @@ void main() {
   vTint = tintColor;
   vDye = tint >= ${TINT_DYE_BASE}u ? 1.0 : 0.0;
   // Bloco de grama: por baixo é terra sem tint, e de lado só a franja é tingida.
-  if (tint == 1u && face != 2u) {
+  if (tint == 1u && face != 2u && face != 6u) {
     vDye = 2.0;
     if (face == 3u) vTint = vec3(1.0);
   }
@@ -246,12 +278,13 @@ void main() {
   if (face < 1.5)      shade = 0.80;
   else if (face < 2.5) shade = 1.00;
   else if (face < 3.5) shade = 0.55;
+  else if (face > 5.5) shade = 1.00;
 
   float light = max(bl, sl * uDayFactor);
   vLight = max(lightCurve(light), uMinSkyLight) * aoMul * shade;
   vTint = tintColor;
   // Bloco de grama: por baixo é terra sem tint, e de lado só a franja é tingida.
-  if (tint > 0.5 && tint < 1.5 && (face < 1.5 || face > 2.5)) {
+  if (tint > 0.5 && tint < 1.5 && (face < 1.5 || (face > 2.5 && face < 5.5))) {
     vDye = 2.0;
     if (face > 2.5 && face < 3.5) vTint = vec3(1.0);
   }

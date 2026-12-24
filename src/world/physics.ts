@@ -135,6 +135,18 @@ export function moveWithCollision(
 }
 
 /**
+ * true se há chão até `depth` abaixo da caixa, deslocada de `(dx, dz)`. É o que
+ * segura quem anda agachado na beirada.
+ */
+export function hasFloorUnder(
+  world: World, aabb: Aabb, dx: number, dz: number, depth: number,
+): boolean {
+  stepAabb.set(aabb);
+  translate(stepAabb, dx, 0, dz);
+  return sweepAxis(world, stepAabb, -depth, 1) !== -depth;
+}
+
+/**
  * Quanto a AABB consegue andar no eixo `axis` (0=X, 1=Y, 2=Z) antes de bater.
  * Varre só os inteiros que a caixa expandida cobre — nunca mais que ~4×4×4.
  */

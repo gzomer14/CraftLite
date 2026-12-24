@@ -1066,8 +1066,9 @@ M20, agora com três aparelhos.
 
 - [ ] **Terreno distante simplificado** além do alcance de visão (uma malha de altura por região,
       sem blocos) — a montanha a 400 blocos aparece antes de o chunk chegar.
-- [ ] **Folhas e plantas balançando** no vertex shader, e **água com ondulação** e brilho do sol
-      (o shader do terreno não recebe tempo; nada nele se mexe).
+- [x] **Folhas e plantas balançando** no vertex shader, e a água com o desenho correndo
+      (2026-12-24, `render/terrain.ts`, opção "Folhas e água em movimento").
+- [ ] **Brilho do sol** na água.
 
 **Critério de aceite:** no T0, tudo desligado e `tests/perf.test.ts` igual; no S24 (T2) ligado,
 60 FPS com RD 16.

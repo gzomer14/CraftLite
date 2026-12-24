@@ -48,7 +48,7 @@ export class TerrainPass {
   drawCalls = 0;
   vertices = 0;
 
-  constructor(ctx: GlContext, atlas: Atlas, biomeTint: BiomeTint | null = null) {
+  constructor(ctx: GlContext, atlas: Atlas, biomeTint: BiomeTint | null = null, turnGrass = false) {
     this.ctx = ctx;
     this.atlas = atlas;
     this.biomeTint = biomeTint;
@@ -56,10 +56,15 @@ export class TerrainPass {
     const vs = withDefines(
       use300 ? TERRAIN_VS_300 : TERRAIN_VS_100, biomeTint !== null ? ['BIOME_TINT'] : [],
     );
+    // O giro da grama é só do programa opaco: no de recorte, a mesma face e o
+    // mesmo tint são a grama alta, que perderia o desenho.
+    const turn = turnGrass && use300 ? ['GRASS_TURN'] : [];
     // Duas páginas de atlas (M25): só quando a GPU não aceita todas as camadas num array.
     const fs = withDefines(use300 ? TERRAIN_FS_300 : TERRAIN_FS_100, atlas.defines);
 
-    this.opaque = createProgram(ctx.gl, vs, fs, 'terrain');
+    this.opaque = createProgram(
+      ctx.gl, withDefines(vs, turn), withDefines(fs, turn), 'terrain',
+    );
     this.cutout = createProgram(ctx.gl, vs, withDefines(fs, ['ALPHA_TEST']), 'terrain-cutout');
     this.uOpaque = uniformLocations(ctx.gl, this.opaque, UNIFORMS);
     this.uCutout = uniformLocations(ctx.gl, this.cutout, UNIFORMS);

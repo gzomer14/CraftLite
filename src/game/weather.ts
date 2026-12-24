@@ -36,8 +36,18 @@ const FLASH_TICKS = 4;
 /** Quantas fases a lua tem (doc 03 §8). */
 export const MOON_PHASES = 8;
 
-/** Luz do céu durante a chuva (doc 03 §8). */
-export const RAIN_SKY_LIGHT = 12;
+/** Quanto da luz do dia a chuva mais forte come (doc 03 §8). */
+const RAIN_DIM = 0.45;
+
+/**
+ * Luz do dia com chuva, `rain` em 0..1 (`Weather.intensity`). A chuva comum
+ * derruba a luz do céu de 15 para ~10 e a tempestade para ~8, abaixo da luz 12
+ * do doc 03 §8. Havia um segundo cálculo (`skyLightCap`) que ninguém lia; saiu
+ * na revisão de 2026-12-24.
+ */
+export function rainDayFactor(dayFactor: number, rain: number): number {
+  return dayFactor * (1 - rain * RAIN_DIM);
+}
 
 /**
  * A chuva não começa e acaba na virada do dia: ela ocupa uma **janela** dentro
@@ -189,15 +199,6 @@ export class Weather {
     const outRamp = (end - this.timeOfDay) / Weather.FADE_TICKS;
     const level = Math.min(1, inRamp, outRamp);
     return Math.max(0, level) * (this.window.kind === 'thunder' ? 1 : 0.7);
-  }
-
-  /**
-   * Teto de luz do céu com o clima atual (doc 03 §8).
-   * É por aqui que a tempestade deixa hostil nascer de dia.
-   */
-  skyLightCap(base: number): number {
-    if (!this.isRaining) return base;
-    return Math.min(base, RAIN_SKY_LIGHT - Math.round(this.intensity * 4));
   }
 
   /** Fase da lua, 0..7. 0 = cheia (doc 03 §8). */

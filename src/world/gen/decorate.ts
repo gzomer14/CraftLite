@@ -72,6 +72,7 @@ export interface DecorSpec {
 export const DECOR: Record<string, DecorSpec> = {
   ocean: {},
   beach: { sugarCane: 3 },
+  snowy_beach: {},
   plains: { tree: { kind: 'oak', perChunk: 0.4 }, grass: 12, flowers: 5 },
   forest: { tree: { kind: 'oak', perChunk: 7 }, grass: 8, flowers: 2 },
   taiga: { tree: { kind: 'spruce', perChunk: 6 }, grass: 4, flowers: 1 },

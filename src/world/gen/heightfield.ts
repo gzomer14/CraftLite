@@ -28,7 +28,7 @@
  * duas rotas leem os mesmos nós de uma rede ancorada em coordenada de mundo.
  */
 
-import { BIOMES, BIOME_BEACH, BIOME_OCEAN, BIOME_RIVER, pickBiome } from '../../data/biomes';
+import { BIOMES, BIOME_BEACH, BIOME_OCEAN, BIOME_RIVER, BIOME_SNOWY_BEACH, pickBiome } from '../../data/biomes';
 import { Noise } from '../../core/noise';
 import { CLIMATE_STEP, humidityNode, temperatureNode } from './climate';
 import { clamp, spline } from '../../core/math';
@@ -291,7 +291,8 @@ export class HeightField {
     // Rio é a água que só existe por causa do canal: o mar e a praia continuam
     // sendo mar e praia onde o rio desemboca.
     out.biome = out.height < SEA_LEVEL && land >= SEA_LEVEL
-      && biome !== BIOME_OCEAN && biome !== BIOME_BEACH ? BIOME_RIVER : biome;
+      && biome !== BIOME_OCEAN && biome !== BIOME_BEACH && biome !== BIOME_SNOWY_BEACH
+      ? BIOME_RIVER : biome;
     out.temperature = temp;
     out.humidity = humid;
     out.erosion = ero;

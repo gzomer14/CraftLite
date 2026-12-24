@@ -40,6 +40,7 @@ import type { ItemRenderer } from './itemrender';
 import type { MobRenderer } from './mobrender';
 import type { Renderer } from './renderer';
 import type { Player } from '../entity/player';
+import { rainDayFactor } from '../game/weather';
 import type { Session } from '../game/session';
 import type { World } from '../world/world';
 
@@ -81,8 +82,11 @@ export class SceneFeed {
   }
 
   /** Um quadro. `paused` apaga o contorno do bloco mirado. */
-  frame(alpha: number, paused: boolean, dayFactor: number): void {
+  frame(alpha: number, paused: boolean, clearDay: number): void {
     const { renderer, session, world, player, itemRenderer, signTextPass } = this.d;
+    // A mesma conta do terreno: sem ela, bicho, item e mão ficavam com a luz de
+    // céu limpo no meio da tempestade (revisão de 2026-12-24).
+    const dayFactor = rainDayFactor(clearDay, session.weather.intensity);
     this.dayFactor = dayFactor;
     this.highlight(paused);
     this.entities(alpha);

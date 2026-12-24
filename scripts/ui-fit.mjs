@@ -120,6 +120,8 @@ const HELPERS = `(() => {
        * está dentro de uma lista: ali o que sobra rola de propósito.
        */
       if (el.type === 'file' || (el.parentElement !== null && dentroDeLista(el.parentElement))) continue;
+      // A paisagem do título passa da borda de propósito: é fundo, sem conteúdo nem toque.
+      if (el.matches('canvas.panorama')) continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       if (r.top < -1 || r.left < -1 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1) {

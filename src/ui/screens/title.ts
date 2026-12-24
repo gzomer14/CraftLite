@@ -1,10 +1,9 @@
 /**
  * Tela de título (doc 08 §3.1).
  *
- * **Desvio consciente:** o doc pede um panorama girando ao fundo (estático em
- * T0). Aqui o fundo é um céu com a silhueta do terreno em CSS: o panorama
- * exigiria manter o renderer vivo antes de existir mundo, e a tela de título é
- * justamente o momento em que o aparelho ainda está carregando tudo.
+ * O fundo é o panorama de `ui/panorama.ts`: uma paisagem de blocos calculada uma
+ * vez, sem renderer vivo. O degradê do CSS fica por baixo e é o que se vê no
+ * segundo em que ela ainda está sendo desenhada.
  *
  * **M32 (interface nova):** eram cinco botões iguais empilhados, e num celular
  * deitado o último ficava fora da tela. Agora há **uma** ação principal — o
@@ -14,6 +13,7 @@
 
 import { menuRoot } from './menu';
 import { icon } from '../theme';
+import { Panorama, type TextureSource } from '../panorama';
 import { t, tf } from '../../core/i18n';
 
 export interface TitleCallbacks {
@@ -30,12 +30,20 @@ export interface TitleCallbacks {
   onJoin: () => void;
 }
 
+/** O que o panorama do fundo precisa: as texturas do atlas e se fica parado (T0). */
+export interface TitleBackdrop {
+  textures: TextureSource;
+  still: boolean;
+}
+
 export class TitleScreen {
   private readonly root: HTMLDivElement;
   private readonly playButton: HTMLButtonElement;
   private readonly playSub: HTMLSpanElement;
 
-  constructor(callbacks: TitleCallbacks) {
+  private readonly panorama: Panorama | null;
+
+  constructor(callbacks: TitleCallbacks, backdrop: TitleBackdrop | null = null) {
     this.root = menuRoot('title-screen');
     const stage = document.createElement('div');
     stage.className = 'title-stage';
@@ -78,6 +86,12 @@ export class TitleScreen {
     footer.textContent = t('title.footer');
 
     stage.append(logo, tagline, this.playButton, tiles);
+    this.panorama = backdrop === null ? null : new Panorama(backdrop.textures, backdrop.still);
+    if (this.panorama !== null) {
+      const shade = document.createElement('div');
+      shade.className = 'shade';
+      this.root.append(this.panorama.canvas, shade);
+    }
     this.root.append(stage, footer);
     injectTitleStyle();
   }
@@ -94,9 +108,11 @@ export class TitleScreen {
   show(): void {
     this.root.hidden = false;
     this.playButton.focus();
+    this.panorama?.start();
   }
 
   hide(): void {
+    this.panorama?.stop();
     this.root.hidden = true;
   }
 }
@@ -122,7 +138,15 @@ function injectTitleStyle(): void {
 #title-screen{overflow:hidden;background:
   radial-gradient(ellipse at center,rgba(8,14,28,.1) 0%,rgba(8,14,28,.55) 100%),
   linear-gradient(#3d7fe0 0%,#8cc8ff 56%,#4fae3c 56%,#4fae3c 62%,#6b4a2c 62%,#4b331e 100%)}
-#title-screen .title-stage{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px}
+#title-screen .panorama{position:absolute;left:-6%;top:-3%;width:112%;height:106%;object-fit:cover;opacity:0;
+  pointer-events:none;transition:opacity .8s}
+#title-screen .panorama.ready{opacity:1}
+#title-screen .panorama.moving{animation:title-drift 80s ease-in-out infinite alternate}
+@keyframes title-drift{from{transform:translateX(-4%)}to{transform:translateX(4%)}}
+@media (prefers-reduced-motion:reduce){#title-screen .panorama.moving{animation:none}}
+#title-screen .shade{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(8,14,28,.42) 0%,rgba(8,14,28,.12) 70%)}
+#title-screen .title-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px}
 #title-screen .logo{margin:0;font:900 clamp(40px,10vh,68px)/1 var(--cl-font);letter-spacing:2px;color:#ffd75a;
   text-shadow:0 4px 0 #a2620e,0 8px 0 #3b2307,0 10px 18px rgba(0,0,0,.45)}
 #title-screen .tagline{margin:0;padding:4px 12px;border-radius:999px;background:rgba(8,14,28,.55);color:#cfe0ff;
@@ -138,8 +162,8 @@ function injectTitleStyle(): void {
 #title-screen button.tile{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
   width:96px;height:clamp(64px,19vh,78px);padding:0 4px;border-radius:14px;font:800 13px/1.1 var(--cl-font);
   box-shadow:0 4px 0 var(--cl-raise-low),inset 0 2px 0 rgba(255,255,255,.12)}
-#title-screen .footer{position:absolute;left:0;right:0;bottom:6px;margin:0;text-align:center;color:#d6e2f5;
-  font:600 11px/1.2 var(--cl-font)}
+#title-screen .footer{position:absolute;left:0;right:0;bottom:6px;margin:0;text-align:center;color:#fff;
+  font:600 11px/1.2 var(--cl-font);text-shadow:0 1px 3px rgba(0,0,0,.8)}
 `;
   document.head.appendChild(css);
 }

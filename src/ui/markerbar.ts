@@ -125,7 +125,7 @@ function injectStyle(): void {
 .marker-bar .marker{position:absolute;left:0;top:3px;display:flex;flex-direction:column;
   align-items:center;margin-left:-60px;width:120px}
 .marker-bar .pin{width:9px;height:9px;transform:rotate(45deg);border:2px solid #000}
-.marker-bar .label{margin-top:2px;font:11px/1 ui-monospace,monospace;color:#fff;
+.marker-bar .label{margin-top:2px;font:11px/1 var(--cl-font,system-ui,sans-serif);color:#fff;
   text-shadow:1px 1px 0 #000;white-space:nowrap}`;
   document.head.appendChild(style);
 }

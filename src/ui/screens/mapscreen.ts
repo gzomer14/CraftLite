@@ -380,8 +380,8 @@ function injectStyle(): void {
 .map-marker{display:flex;align-items:center;gap:8px}
 .map-marker .swatch{width:14px;height:14px;border:2px solid #000;flex:none}
 .map-marker input{flex:1;min-width:0;min-height:36px;background:#0e141b;color:#fff;
-  border:2px solid #000;padding:4px 8px;font:13px ui-monospace,monospace}
-.map-marker .where{font:12px ui-monospace,monospace;opacity:.8;white-space:nowrap}
+  border:2px solid #000;padding:4px 8px;font:13px var(--cl-font,system-ui,sans-serif)}
+.map-marker .where{font:12px var(--cl-font,system-ui,sans-serif);opacity:.8;white-space:nowrap}
 #map-screen .map-marker button{flex:none;width:44px;min-width:44px;min-height:36px;padding:0}`;
   document.head.appendChild(style);
 }

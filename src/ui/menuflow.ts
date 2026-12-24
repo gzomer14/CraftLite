@@ -20,7 +20,7 @@ import { PacksScreen, type PackSummary } from './screens/packs';
 import { ModsScreen, modName } from './screens/mods';
 import { MOD_CATALOG, readEnabledMods, writeEnabledMods } from '../mods/catalog';
 import { missingMods } from '../mods/worldmods';
-import { TitleScreen } from './screens/title';
+import { TitleScreen, type TitleBackdrop } from './screens/title';
 import { WorldsScreen } from './screens/worlds';
 import type { SettingsStore } from '../game/settings';
 import type { Keybinds } from '../input/keybinds';
@@ -48,6 +48,7 @@ export class MenuFlow {
   constructor(
     db: SaveDatabase | null, settings: SettingsStore, keybinds: Keybinds,
     gamepads: Gamepads | null, callbacks: MenuFlowCallbacks,
+    backdrop: TitleBackdrop | null = null,
   ) {
     this.db = db;
     this.start = callbacks.start;
@@ -110,7 +111,7 @@ export class MenuFlow {
         this.title.hide();
         callbacks.join(() => this.showTitle());
       },
-    });
+    }, backdrop);
   }
 
   get isOpen(): boolean {

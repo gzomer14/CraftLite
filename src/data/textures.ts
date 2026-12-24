@@ -7,12 +7,13 @@
  */
 
 import {
-  alphaMask, blobs, border, bricks, cropRows, dither, emboss, flow, furrows,
-  oreBlobs, outline, pattern, plankLines, rect, rings, speckle, stripes, tintBy,
+  alphaMask, blobs, border, brickRelief, bricks, cropRows, dither, emboss, flow, furrows, grassFringe,
+  leafTufts, oreBlobs, outline, pattern, plankLines, rect, rings, speckle, stripes, tintBy,
   type Rgb, type TexOp, type TexRecipe,
 } from '../render/texgen';
 import { ACTIVE_MODS } from '../mods/active';
 import type { DyeDef } from './dyes';
+import { FRINGE_ALPHA } from './tints';
 import { COZY_TEXTURES } from './texturescozy';
 import type { TexOps } from '../mods/types';
 
@@ -173,7 +174,7 @@ export const TEXTURES: Record<string, TexRecipe> = {
   },
   'block/stone_bricks': {
     base: [122, 122, 122], noise: 'value', scale: 5, variance: 0.1,
-    ops: [bricks(8, 8, STONE_DARK), emboss(0.35), dither(0.04)],
+    ops: [brickRelief(8, 8, STONE_DARK, 0.12), dither(0.04)],
   },
   'block/bedrock': {
     base: [85, 85, 85], noise: 'cell', scale: 5, variance: 0.35,
@@ -200,21 +201,13 @@ export const TEXTURES: Record<string, TexRecipe> = {
     base: [235, 235, 235], noise: 'value', scale: 5, variance: 0.1,
     ops: [dither(0.05)],
   },
-  // Overlay lateral: só a franja de grama é opaca, o resto é recortado.
-  'block/grass_side_overlay': {
-    base: [235, 235, 235], noise: 'value', scale: 6, variance: 0.12,
-    ops: [
-      (c) => {
-        // Franja irregular nos 4–6 px superiores.
-        for (let x = 0; x < 16; x++) {
-          const h = 3 + ((c.seed + x * 7919) % 4);
-          for (let y = 0; y < 16; y++) {
-            if (y > h) c.data[((y * 16 + x) << 2) + 3] = 0;
-          }
-        }
-      },
-    ],
-  },
+  /*
+   * Lateral do bloco de grama: terra, com a franja cinza que o shader tinge.
+   * A franja é marcada com alfa 0,75; a terra, cheia, fica fora do tint. Até a
+   * revisão de 2026-12-24 a face era a terra pura **multiplicada pelo verde do
+   * bioma**, e todo barranco saía verde-escuro; a franja existia e ninguém usava.
+   */
+  'block/grass_side': { inherit: 'block/dirt', ops: [grassFringe(FRINGE_ALPHA)] },
   'block/sand': {
     base: [219, 207, 163], noise: 'grain', scale: 8, variance: 0.08,
     ops: [dither(0.05)],
@@ -256,7 +249,7 @@ export const TEXTURES: Record<string, TexRecipe> = {
 
   // --- madeira ------------------------------------------------------------
   'block/oak_log_side': {
-    base: [105, 84, 50], noise: 'stripes', scale: 2, variance: 0.18,
+    base: [105, 84, 50], noise: 'stripes', scale: 2, variance: 0.34,
     ops: [dither(0.08)],
   },
   'block/oak_log_top': {
@@ -271,7 +264,7 @@ export const TEXTURES: Record<string, TexRecipe> = {
     base: [196, 178, 123], noise: 'cell', scale: 2, variance: 0.08, ops: [rings(4, [140, 124, 84])],
   },
   'block/spruce_log_side': {
-    base: [76, 56, 32], noise: 'stripes', scale: 2, variance: 0.2, ops: [dither(0.08)],
+    base: [76, 56, 32], noise: 'stripes', scale: 2, variance: 0.38, ops: [dither(0.08)],
   },
   'block/spruce_log_top': {
     base: [116, 86, 50], noise: 'cell', scale: 2, variance: 0.08, ops: [rings(4, [70, 50, 28])],
@@ -290,13 +283,16 @@ export const TEXTURES: Record<string, TexRecipe> = {
   },
 
   // --- vegetação (cinza, tintada por bioma) --------------------------------
+  // Folhas (revisão de 2026-12-24): o recorte vem **antes** dos tufos, que tapam
+  // parte dos furos — sobra furo só entre folhas. Antes, um pixel em cada cinco
+  // sumia ao acaso e a copa cintilava de longe.
   'block/oak_leaves': {
-    base: [232, 232, 232], noise: 'cell', scale: 4, variance: 0.25,
-    ops: [blobs([180, 180, 180], 6, 3), alphaMask('holes', 0.22)],
+    base: [172, 172, 172], noise: 'value', scale: 5, variance: 0.08,
+    ops: [alphaMask('holes', 0.3), leafTufts(30, 236, 190)],
   },
   'block/spruce_leaves': {
-    base: [210, 210, 210], noise: 'cell', scale: 5, variance: 0.3,
-    ops: [blobs([160, 160, 160], 8, 2.5), alphaMask('holes', 0.26)],
+    base: [150, 150, 150], noise: 'value', scale: 5, variance: 0.1,
+    ops: [alphaMask('holes', 0.3), leafTufts(28, 208, 162)],
   },
   /*
    * Grama alta e flores (M8): silhueta, não um X.
@@ -1154,8 +1150,8 @@ export const TEXTURES: Record<string, TexRecipe> = {
     ops: [border([128, 86, 58], 1), plankLines(4, [122, 82, 56]), dither(0.05)],
   },
   'block/jungle_leaves': {
-    base: [226, 226, 226], noise: 'cell', scale: 3, variance: 0.3,
-    ops: [blobs([168, 168, 168], 10, 2), alphaMask('holes', 0.14)],
+    base: [164, 164, 164], noise: 'value', scale: 4, variance: 0.1,
+    ops: [alphaMask('holes', 0.2), leafTufts(34, 234, 180)],
   },
   'block/pumpkin_side': {
     base: [214, 126, 30], noise: 'value', scale: 6, variance: 0.08,
@@ -1416,7 +1412,9 @@ export const TEXTURES: Record<string, TexRecipe> = {
 
   // --- fluidos (animados) -------------------------------------------------
   'block/water': {
-    base: [63, 118, 228], noise: 'value', scale: 3, variance: 0.06, alpha: 0.75,
+    // Quase branca: a cor é do bioma, no shader. A receita já era azul e o tint
+    // a multiplicava de novo — azul vezes azul, o mar quase preto (2026-12-24).
+    base: [226, 234, 240], noise: 'value', scale: 3, variance: 0.1, alpha: 0.75,
     frames: 8,
   },
   'block/lava': {
@@ -1630,7 +1628,7 @@ export const TEXTURES: Record<string, TexRecipe> = {
   },
   'block/nether_bricks': {
     base: [58, 28, 33], noise: 'value', scale: 5, variance: 0.12,
-    ops: [bricks(8, 8, [38, 18, 22]), emboss(0.35), dither(0.05)],
+    ops: [brickRelief(8, 8, [38, 18, 22], 0.14), dither(0.05)],
   },
   'block/magma_block': {
     base: [142, 62, 30], noise: 'cell', scale: 3, variance: 0.35,

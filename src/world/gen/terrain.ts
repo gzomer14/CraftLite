@@ -10,7 +10,7 @@
  * skylight colunar.
  */
 
-import { BIOMES } from '../../data/biomes';
+import { BIOMES, BIOME_SNOWY_BEACH } from '../../data/biomes';
 import { AIR, BEDROCK, GRAVEL, SAND, STONE, WATER, LAVA, defOf } from '../../data/blocks';
 import { Noise, valueNoise3 } from '../../core/noise';
 import { hash2, hash3 } from '../../core/rng';
@@ -116,6 +116,15 @@ export interface GenerateOptions {
   structures?: boolean;
 }
 
+/**
+ * Até onde a neve desce na praia fria: rente à água é areia, dois blocos acima é
+ * neve, e no meio um ruído largo decide em manchas em vez de linha reta.
+ */
+function snowReaches(noise: TerrainNoise, wx: number, wz: number, height: number): boolean {
+  const patch = noise.detail.fbm2(wx, wz, 2, 0.11);
+  return height - SEA_LEVEL + patch * 2.6 > 0.7;
+}
+
 /** Gera uma coluna completa. */
 export function generateChunk(
   seed: number, noise: TerrainNoise, cx: number, cz: number, options: GenerateOptions = {},
@@ -152,6 +161,7 @@ export function generateChunk(
       const biome = BIOMES[biomes[i]];
       const wx = cx * SECTION_SIZE + lx;
       const wz = cz * SECTION_SIZE + lz;
+      const bareSand = biomes[i] === BIOME_SNOWY_BEACH && !snowReaches(noise, wx, wz, height);
 
       for (let y = 0; y <= height; y++) {
         let block = STONE;
@@ -162,7 +172,8 @@ export function generateChunk(
           block = valueNoise3(seed, wx, y, wz) < (4 - y) / 4 ? BEDROCK : STONE;
         } else if (y === height) {
           // Debaixo d'água a superfície vira cascalho/areia, não grama.
-          block = height < SEA_LEVEL ? (height < SEA_LEVEL - 4 ? GRAVEL : SAND) : biome.surface;
+          block = height < SEA_LEVEL ? (height < SEA_LEVEL - 4 ? GRAVEL : SAND)
+            : bareSand ? SAND : biome.surface;
         } else if (y >= height - 3) {
           block = height < SEA_LEVEL ? (height < SEA_LEVEL - 4 ? GRAVEL : SAND) : biome.filler;
         }

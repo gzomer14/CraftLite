@@ -80,7 +80,7 @@ export function showUpdateToast(): void {
   const style = document.createElement('style');
   style.textContent = `#update-toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));
     transform:translateX(-50%);padding:8px 14px;background:#1c2432;color:#fff;
-    border:1px solid #3a4356;border-radius:4px;font:12px/1.3 ui-monospace,monospace;
+    border:1px solid #3a4356;border-radius:4px;font:12px/1.3 var(--cl-font,system-ui,sans-serif);
     z-index:20;cursor:pointer;pointer-events:auto}`;
   document.head.appendChild(style);
   document.body.appendChild(toast);

@@ -10,16 +10,15 @@ import type { Gamepads } from '../input/gamepad';
 import type { TouchMode } from '../game/settings';
 
 /**
- * Logo abaixo da mira, e não colada no chão (M23). Em `bottom: 30 × --px` a
- * dica caía na faixa da vida e da fome (`bottom: 33 × --px` no `hud.ts`), e
- * com o ponteiro solto o jogador não via os corações. Abaixo da mira ela fica
- * no meio da tela, onde se lê "clique para jogar", e acima de qualquer aviso.
- * `pre-line` porque a linha do controle entra como um segundo parágrafo.
+ * No alto, no meio (revisão de 2026-12-24). Já esteve colada no chão, em cima
+ * da vida e da fome (até o M23), e depois logo abaixo da mira, onde tapava
+ * justamente o bloco que se olha ao entrar. No terço de cima só há céu, e a
+ * fonte é a do tema em vez da monoespaçada antiga. `pre-line` porque a linha do controle entra como um segundo parágrafo.
  */
-export const HINT_CSS = `#hint{position:fixed;left:50%;top:calc(50% + 14 * var(--px, 3px));
-    transform:translateX(-50%);padding:6px 12px;background:#00000080;color:#fff;
-    font:12px/1.4 ui-monospace,monospace;pointer-events:none;transition:opacity .3s;
-    text-align:center;max-width:90vw;z-index:5;white-space:pre-line}`;
+export const HINT_CSS = `#hint{position:fixed;left:50%;top:calc(17 * var(--px, 3px) + env(safe-area-inset-top, 0px));
+    transform:translateX(-50%);padding:8px 16px;background:rgba(8,14,28,.72);color:#eaf1ff;
+    border-radius:12px;font:700 13px/1.45 var(--cl-font, system-ui, sans-serif);pointer-events:none;transition:opacity .3s;
+    text-align:center;max-width:min(560px, 70vw);z-index:5;white-space:pre-line;text-wrap:balance}`;
 
 export function showHint(
   controls: Controls, isTouch: boolean, gamepads: Gamepads, touchMode: TouchMode,

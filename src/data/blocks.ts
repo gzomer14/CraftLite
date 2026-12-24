@@ -224,7 +224,7 @@ const SPECS: BlockSpec[] = [
   { id: 6, name: 'dirt', display: 'Terra', tex: 'block/dirt', hardness: 0.5, ...soil() },
   { id: 7, name: 'coarse_dirt', display: 'Terra Batida', tex: 'block/coarse_dirt', hardness: 0.5, ...soil() },
   { id: 8, name: 'grass_block', display: 'Bloco de Grama', hardness: 0.6, ...soil(), sound: 'grass',
-    tex: { top: 'block/grass_top', side: 'block/dirt', bottom: 'block/dirt' }, tint: 'grass' },
+    tex: { top: 'block/grass_top', side: 'block/grass_side', bottom: 'block/dirt' }, tint: 'grass' },
   { id: 9, name: 'podzol', display: 'Podzol', hardness: 0.5, ...soil(),
     tex: { top: 'block/podzol_top', side: 'block/dirt', bottom: 'block/dirt' } },
   { id: 10, name: 'sand', display: 'Areia', tex: 'block/sand', hardness: 0.5, gravity: true,

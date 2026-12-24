@@ -55,6 +55,9 @@ export const ENTITY_FINISH: FinishStyle = {
   contrast: 1.08,
 };
 
+/** Tábua: a junta entre duas é fresta (relevo negativo) e rasa. */
+const PLANK_RELIEF = -0.3;
+
 /**
  * Exceções por textura. O que não está aqui usa `BLOCK_FINISH`.
  *
@@ -74,6 +77,21 @@ export const FINISH_OVERRIDES: Record<string, Partial<FinishStyle>> = {
   'block/nether_portal': NO_FINISH,
   'block/missing': NO_FINISH,
 
+  // Traço escuro é fresta, não lombada: relevo negativo (ver `FinishStyle`).
+  'block/stone_bricks': { relief: -0.25 },
+  'block/nether_bricks': { relief: -0.25 },
+  'block/oak_leaves': { relief: -0.2, sharpen: 0, contrast: 1 },
+  'block/birch_leaves': { relief: -0.2, sharpen: 0, contrast: 1 },
+  'block/spruce_leaves': { relief: -0.2, sharpen: 0, contrast: 1 },
+  'block/jungle_leaves': { relief: -0.2, sharpen: 0, contrast: 1 },
+
+  // A grama é girada por bloco no shader: um chanfro fixo giraria junto e cada
+  // bloco teria a luz vindo de um lado.
+  'block/grass_top': { rim: 0, relief: 0.35 },
+
+  // A franja já traz a própria sombra; a terra pede o relevo da terra.
+  'block/grass_side': { relief: 0.55, rim: 0 },
+
   // Emissivos: relevo sim, borda escura não.
   'block/glowstone': { rim: 0, contrast: 1, saturation: 1.1 },
   'block/magma_block': { rim: 0, contrast: 1 },
@@ -88,9 +106,11 @@ export const FINISH_OVERRIDES: Record<string, Partial<FinishStyle>> = {
   'block/andesite': { tint: [0.95, 0.98, 1.04], saturation: 1.18 },
 
   // As três madeiras, que eram marrom, marrom e marrom.
-  'block/oak_planks': { tint: [1.06, 0.98, 0.86] },
-  'block/birch_planks': { tint: [1.08, 1.05, 0.9], contrast: 1.05 },
-  'block/spruce_planks': { tint: [0.86, 0.78, 0.72] },
+  'block/oak_planks': { relief: PLANK_RELIEF, tint: [1.06, 0.98, 0.86] },
+  'block/birch_planks': { relief: PLANK_RELIEF, tint: [1.08, 1.05, 0.9], contrast: 1.05 },
+  'block/spruce_planks': { relief: PLANK_RELIEF, tint: [0.86, 0.78, 0.72] },
+  'block/acacia_planks': { relief: PLANK_RELIEF },
+  'block/jungle_planks': { relief: PLANK_RELIEF },
   'block/oak_log_side': { tint: [1.04, 0.97, 0.87] },
   'block/birch_log_side': { tint: [1.06, 1.05, 1.0] },
   'block/spruce_log_side': { tint: [0.85, 0.79, 0.74] },

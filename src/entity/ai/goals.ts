@@ -14,6 +14,7 @@ import { defOf } from '../../data/blocks';
 import { mobDef, type GoalName } from '../../data/mobs';
 import { ITEM_BY_NAME } from '../../data/items';
 import { FLAG_TAMED, turnTowards, type MobStore } from '../mobstore';
+import { keepLured } from '../mobcare';
 import type { World } from '../../world/world';
 
 /** O que um goal pode ver e pedir. Preenchido pelo `Mobs` a cada tick. */
@@ -339,6 +340,7 @@ export const GOALS: Record<BaseGoalName, Goal> = {
     if (ctx.playerHeld !== (ITEM_BY_NAME.get(wanted)?.id ?? -1)) return false;
     const distance = distanceToPlayer(ctx, i);
     if (distance > 10) return false;
+    keepLured(s, i);
 
     lookAt(ctx, i);
     if (distance < 2.2) {

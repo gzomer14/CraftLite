@@ -231,7 +231,7 @@ export function boxesFor(
     case SHAPE_BED:
       return bed(state, out);
     case SHAPE_CHEST:
-      return chest(out);
+      return chest(state, out);
     case SHAPE_CAKE:
       // Cada fatia comida recua a face −X em 2/16, como no gênero.
       return one(out, 0, (1 + 2 * Math.min(state & 7, CAKE_SLICES - 1)) / 16, 0, 1 / 16, 15 / 16, 8 / 16, 15 / 16);
@@ -545,21 +545,40 @@ export const CHEST_TOP = 14 / 16;
  */
 export const CHEST_LID_ANGLE = (95 * Math.PI) / 180;
 
-function chest(out: Float32Array): number {
+/**
+ * Para onde a tranca aponta, nos índices de `FACING_STEP`.
+ *
+ * O bit 0 do baú é a tampa aberta; a frente mora nos bits 1..2, deslocada para
+ * que **zero seja +Z**: é onde a tranca sempre esteve, e os baús dos mundos já
+ * salvos (e os das estruturas) ficam como estavam.
+ */
+export function chestFacing(state: number): number {
+  return ((state >> 1) & 3) ^ 2;
+}
+
+/** Os bits de estado de um baú fechado com a tranca virada para `facing`. */
+export function chestBits(facing: number): number {
+  return (facing ^ 2) << 1;
+}
+
+function chest(state: number, out: Float32Array): number {
   const a = CHEST_MARGIN;
   const b = 1 - CHEST_MARGIN;
   let count = one(out, 0, a, 0, a, b, CHEST_BODY_TOP, b);
   count = one(out, count, a, CHEST_BODY_TOP, a, b, CHEST_TOP, b);
   /*
-   * Tranca: uma pastilha na divisa entre corpo e tampa, saindo da face +Z.
+   * Tranca: uma pastilha na divisa entre corpo e tampa, saindo da frente.
    *
-   * O lado importa. O baú não tem direção — ele é igual nas quatro faces —, e
-   * a isometria do inventário mostra **+X e +Z**: uma tranca em −Z ficaria
-   * escondida justamente no lugar onde ela ajuda a reconhecer a peça.
+   * Ela é a única peça que gira: corpo e tampa são quadrados vistos de cima.
+   * O estado zero tem de ser +Z porque a isometria do inventário mostra **+X e
+   * +Z**, e uma tranca em −Z ficaria escondida justamente onde ajuda a
+   * reconhecer a peça.
    */
-  count = one(
-    out, count, 7 / 16, CHEST_BODY_TOP - 2 / 16, b,
-    9 / 16, CHEST_BODY_TOP + 2 / 16, b + 1 / 16,
-  );
-  return count;
+  const y0 = CHEST_BODY_TOP - 2 / 16;
+  const y1 = CHEST_BODY_TOP + 2 / 16;
+  const facing = chestFacing(state);
+  if (facing === 0) return one(out, count, b, y0, 7 / 16, b + 1 / 16, y1, 9 / 16);
+  if (facing === 1) return one(out, count, a - 1 / 16, y0, 7 / 16, a, y1, 9 / 16);
+  if (facing === 2) return one(out, count, 7 / 16, y0, b, 9 / 16, y1, b + 1 / 16);
+  return one(out, count, 7 / 16, y0, a - 1 / 16, 9 / 16, y1, a);
 }

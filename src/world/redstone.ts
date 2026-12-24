@@ -26,7 +26,8 @@
  * circuito patológico custe um frame ruim e não um travamento.
  */
 
-import { AIR, BLOCKS, blockIdOf, makeState, stateBitsOf } from '../data/blocks';
+import { positionKey, xOfKey, yOfKey, zOfKey } from '../core/poskey';
+import { AIR, blockIdOf, makeState, stateBitsOf } from '../data/blocks';
 import { WORLD_HEIGHT } from './chunk';
 import type { World } from './world';
 import { partnerIdOf, partnerOffset } from './multiblock';
@@ -39,13 +40,13 @@ import {
   KIND_DISPENSER, KIND_DOOR, KIND_HOPPER, KIND_LAMP, KIND_LEVER, KIND_NONE, KIND_OBSERVER,
   KIND_PISTON, KIND_RAIL, KIND_REPEATER, KIND_TORCH, KIND_WIRE, MAX_POWER,
   MAX_UPDATES_PER_TICK,
-  RAIL_POWERED_BIT, ROLES, TORCH_DELAY, mountDir, opposite, positionKey, reachesFar, xOfKey, yOfKey,
-  zOfKey, type CircuitWriter,
+  RAIL_POWERED_BIT, ROLES, TORCH_DELAY, opposite, reachesFar, type CircuitWriter,
 } from './redstoneroles';
 import {
   emitted, powerAt, poweredAt, strongInto, weakInto, wirePowerAt,
 } from './redstonepower';
 import { applyPiston } from './redstonepiston';
+import { hasSupport } from './support';
 import { PressurePlates } from './redstoneplates';
 
 export { MAX_POWER, MAX_UPDATES_PER_TICK, PISTON_LIMIT } from './redstoneroles';
@@ -353,21 +354,7 @@ export class Redstone implements ComparatorInputs {
   private dropUnsupported(
     x: number, y: number, z: number, state: number, id: number,
   ): boolean {
-    const def = BLOCKS[id];
-    if (def === undefined || def.support === 'none') return false;
-
-    let sx = x;
-    let sy = y - 1;
-    let sz = z;
-    if (def.support === 'mount') {
-      const dir = mountDir(stateBitsOf(state) & 7);
-      sx = x + dir[0]; sy = y + dir[1]; sz = z + dir[2];
-    }
-    const supportId = blockIdOf(this.world.getBlock(sx, sy, sz));
-    if (ROLES.conductive[supportId] === 1) return false;
-    // Cana e cacto em coluna: o de cima pisa num igual, que não é opaco.
-    if (def.stackable && supportId === id) return false;
-
+    if (ROLES.needsSupport[id] === 0 || hasSupport(this.world, state, x, y, z)) return false;
     if (!this.world.setBlock(x, y, z, AIR, 'physics')) return false;
     this.events.onChanged?.(x, y, z, state, AIR);
     this.events.onBroken?.(x, y, z, state);

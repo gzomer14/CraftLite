@@ -66,6 +66,52 @@ describe('água', () => {
     expect(id(world, 1, 64, 0), 'escorreu pela beirada').toBe(WATER);
   });
 
+  /** Torre de `height` blocos com a fonte no topo. Devolve quantas células têm água. */
+  function towerFlood(world: World, fluids: Fluids, height: number): () => number {
+    for (let y = 64; y < 64 + height; y++) world.setBlock(0, y, 0, makeState(STONE), 'gen');
+    place(world, fluids, 0, 64 + height, 0, makeFluid(WATER, 0));
+    return () => {
+      let n = 0;
+      for (let y = 64; y <= 65 + height; y++) {
+        for (let z = -16; z < 32; z++) for (let x = -16; x < 32; x++) if (id(world, x, y, z) === WATER) n++;
+      }
+      return n;
+    };
+  }
+
+  it('balde no alto de uma torre cai em colunas, não em montanha', () => {
+    const world = makeWorld();
+    const fluids = new Fluids(world);
+    const count = towerFlood(world, fluids, 10);
+    run(fluids, 600);
+    // Quatro quedas de um bloco: ao lado delas, no meio da altura, é ar.
+    expect(id(world, 1, 69, 0)).toBe(WATER);
+    expect(id(world, 2, 69, 0)).toBe(AIR);
+    expect(id(world, 1, 69, 1)).toBe(AIR);
+    // Topo + 4 colunas de 10 + a poça embaixo. Eram dezenas de milhares.
+    expect(count()).toBeLessThan(260);
+    expect(fluids.pending).toBe(0);
+
+    place(world, fluids, 0, 74, 0, makeState(AIR));
+    run(fluids, 1200);
+    expect(count(), 'secou inteira sem a fonte').toBe(0);
+  });
+
+  it('o mar enche a vala aberta ao lado da tona', () => {
+    const world = makeWorld();
+    const fluids = new Fluids(world);
+    // Mar de dois blocos em x < 0, encostado num barranco de pedra.
+    for (let z = -3; z <= 3; z++) {
+      for (let x = -5; x < 0; x++) {
+        for (const y of [64, 65]) world.setBlock(x, y, z, makeFluid(WATER, 0), 'gen');
+      }
+      for (let x = 0; x < 6; x++) for (const y of [64, 65]) world.setBlock(x, y, z, makeState(STONE), 'gen');
+    }
+    for (let x = 0; x < 4; x++) place(world, fluids, x, 65, 0, makeState(AIR));
+    run(fluids, 200);
+    for (let x = 0; x < 4; x++) expect(id(world, x, 65, 0), `x=${x}`).toBe(WATER);
+  });
+
   it('seca quando a fonte some', () => {
     const world = makeWorld();
     const fluids = new Fluids(world);

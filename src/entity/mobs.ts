@@ -213,12 +213,12 @@ export class Mobs {
   /**
    * Coluna saiu do mundo: os mobs comuns que estão nela saem junto.
    *
-   * Mob não vai para o save (doc 11 §2), então é o mesmo que acontece ao
+   * Mob selvagem não vai para o save (doc 11 §2): é o mesmo que acontece ao
    * recarregar — e o chunk que voltar ganha bichos de novo (`populateChunk`).
    * Sem isto, desde que o mob em coluna descarregada passou a ficar parado
    * (M9), todo bicho deixado para trás ocupava o pool para sempre: andando por
    * um mundo em RD 16 o pool enchia de vacas, e a aldeia não tinha onde nascer.
-   * Domado, nomeado e morador de aldeia ficam (a aldeia cuida dos seus).
+   * O bicho do jogador e o morador de aldeia ficam (a aldeia cuida dos seus).
    */
   forgetChunk(cx: number, cz: number): void {
     const s = this.store;
@@ -628,8 +628,9 @@ export class Mobs {
     return wall >= maxDistance ? nearest : pickMob(this.store, ox, oy, oz, dx, dy, dz, wall);
   }
 
-  /** Provoca um mob (usado quando o jogador olha para o enderman, por exemplo). */
+  /** Provoca um mob: quem encarou o enderman, por exemplo (`stare.ts`). */
   provoke(i: number): void {
+    this.emitSound(i, 'attack');
     this.store.setFlag(i, FLAG_ANGRY, true);
     this.store.hasTarget[i] = 1;
   }

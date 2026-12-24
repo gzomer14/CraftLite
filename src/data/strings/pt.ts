@@ -452,6 +452,7 @@ export const PT = {
   'msg.not_tamed': 'Não foi dessa vez',
   'msg.no_trade': 'O aldeão não quer negociar com você',
   // src/game/sleep.ts
+  'msg.no_bed': 'Sua cama sumiu ou está bloqueada: você voltou ao início',
   'msg.sleep_night': 'Você só pode dormir à noite',
   'msg.sleep_dimension': 'Não dá para dormir aqui',
   'msg.sleep_monsters': 'Há monstros por perto',

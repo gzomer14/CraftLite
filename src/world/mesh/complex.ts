@@ -39,7 +39,7 @@ import { WATER } from '../../data/blocks';
 import { nbIndex } from './greedy';
 import {
   BOX_STRIDE, CHEST_BODY_TOP, CHEST_LID_ANGLE, CHEST_MARGIN, CHEST_TOP,
-  FACING_STEP, MAX_BOXES, NOT_STAIRS, SHAPE_CAMPFIRE, SHAPE_CAULDRON, SHAPE_FENCE, SHAPE_FENCE_GATE,
+  FACING_STEP, chestFacing, MAX_BOXES, NOT_STAIRS, SHAPE_CAMPFIRE, SHAPE_CAULDRON, SHAPE_FENCE, SHAPE_FENCE_GATE,
   SHAPE_FLOWER_POT,
   SHAPE_PANE, SHAPE_STAIRS, TORCH_FLOOR_TOP, TORCH_HALF, TORCH_WALL_BASE, TORCH_WALL_TOP,
   TORCH_WALL_Y0, TORCH_WALL_Y1, boxesFor, stairCornerFrom,
@@ -63,6 +63,11 @@ const BOX_FACES: readonly (readonly number[])[] = [
 /** Vizinho de cada face, na mesma ordem de `BOX_FACES`. */
 const FACE_STEP: readonly (readonly [number, number, number])[] = [
   [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1],
+];
+
+/** Em que face cai cada face do baú (descrito com a frente em +Z) já girado. */
+const CHEST_FACES: readonly (readonly number[])[] = [
+  [5, 4, 2, 3, 0, 1], [4, 5, 2, 3, 1, 0], [0, 1, 2, 3, 4, 5], [1, 0, 2, 3, 5, 4],
 ];
 
 /** Buffers reusados — este passe não pode alocar por voxel. */
@@ -106,8 +111,9 @@ export function meshComplex(
           );
         } else if (kind === CPLX_CHEST) {
           quads += emitChest(
-            out, x, y, z, (bits & 1) !== 0,
-            tables.texTop[id], tables.texSide[id], tables.texBottom[id], blockLight, skyLight,
+            out, x, y, z, (bits & 1) !== 0, chestFacing(bits),
+            tables.texTop[id], tables.texSide[id], tables.texBottom[id], tables.texFront[id],
+            blockLight, skyLight,
           );
         } else if (kind === CPLX_RAIL) {
           quads += emitRail(out, x, y, z, bits & 0xf, tex, blockLight, skyLight, tint);
@@ -293,16 +299,16 @@ function torchCap(
 /**
  * Baú (M8): corpo, tranca e uma tampa que gira na dobradiça de trás.
  *
- * A dobradiça é a aresta de cima do lado −Z, porque a tranca está em +Z e é ela
- * que diz onde é a frente. O ângulo é binário — fechado ou aberto — e não uma
+ * Descrito com a tranca em +Z e a dobradiça na aresta de cima do lado −Z, e
+ * girado depois para a frente que o estado guarda (`chestFacing`). O ângulo é binário — fechado ou aberto — e não uma
  * animação: cada quadro de animação seria um estado de bloco novo, e estado
  * novo é `setBlock`, que suja a section, remesha e marca o chunk para salvar.
  * Quatro disso por abertura de baú custaria mais que o movimento vale. Abrir e
  * fechar custa **um** remesh de uma section (0,67 ms medidos) cada.
  */
 function emitChest(
-  out: MeshBuilder, x: number, y: number, z: number, open: boolean,
-  texTop: number, texSide: number, texBottom: number,
+  out: MeshBuilder, x: number, y: number, z: number, open: boolean, facing: number,
+  texTop: number, texSide: number, texBottom: number, texFront: number,
   blockLight: number, skyLight: number,
 ): number {
   const a = CHEST_MARGIN;
@@ -311,14 +317,14 @@ function emitChest(
 
   // Corpo e tranca: caixas comuns, iguais abertas ou fechadas.
   quads += chestBox(out, x, y, z, a, 0, a, b, CHEST_BODY_TOP, b, 0,
-    texTop, texSide, texBottom, blockLight, skyLight);
+    facing, texTop, texSide, texBottom, texFront, blockLight, skyLight);
   quads += chestBox(
     out, x, y, z, 7 / 16, CHEST_BODY_TOP - 2 / 16, b, 9 / 16, CHEST_BODY_TOP + 2 / 16,
-    b + 1 / 16, 0, texTop, texSide, texBottom, blockLight, skyLight,
+    b + 1 / 16, 0, facing, texTop, texSide, texBottom, texFront, blockLight, skyLight,
   );
   // Tampa: a mesma caixa, girada em volta da dobradiça quando aberta.
   quads += chestBox(out, x, y, z, a, CHEST_BODY_TOP, a, b, CHEST_TOP, b,
-    open ? CHEST_LID_ANGLE : 0, texTop, texSide, texBottom, blockLight, skyLight);
+    open ? CHEST_LID_ANGLE : 0, facing, texTop, texSide, texBottom, texFront, blockLight, skyLight);
   return quads;
 }
 
@@ -332,25 +338,28 @@ function emitChest(
 function chestBox(
   out: MeshBuilder, x: number, y: number, z: number,
   x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, angle: number,
-  texTop: number, texSide: number, texBottom: number,
+  facing: number,
+  texTop: number, texSide: number, texBottom: number, texFront: number,
   blockLight: number, skyLight: number,
 ): number {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   for (let face = 0; face < 6; face++) {
     const corner = BOX_FACES[face];
-    const tex = face === 2 ? texTop : face === 3 ? texBottom : texSide;
+    const tex = face === 2 ? texTop : face === 3 ? texBottom : face === 4 ? texFront : texSide;
     for (let i = 0; i < 4; i++) {
       const lx = corner[i * 3] === 0 ? x0 : x1;
       const ly = corner[i * 3 + 1] === 0 ? y0 : y1;
       const lz = corner[i * 3 + 2] === 0 ? z0 : z1;
       const dy = ly - CHEST_TOP;
       const dz = lz - CHEST_MARGIN;
-      CORNERS[i * 3] = x + lx;
+      const rz = CHEST_MARGIN + dz * cos - dy * sin;
+      // Giro em volta do centro do bloco: a peça é descrita com a frente em +Z.
+      CORNERS[i * 3] = x + (facing === 0 ? rz : facing === 1 ? 1 - rz : facing === 2 ? lx : 1 - lx);
       CORNERS[i * 3 + 1] = y + CHEST_TOP + dz * sin + dy * cos;
-      CORNERS[i * 3 + 2] = z + CHEST_MARGIN + dz * cos - dy * sin;
+      CORNERS[i * 3 + 2] = z + (facing === 0 ? 1 - lx : facing === 1 ? lx : facing === 2 ? rz : 1 - rz);
     }
-    out.addPolyQuad(CORNERS, face, tex, blockLight, skyLight, 0, false);
+    out.addPolyQuad(CORNERS, CHEST_FACES[facing][face], tex, blockLight, skyLight, 0, false);
   }
   return 6;
 }

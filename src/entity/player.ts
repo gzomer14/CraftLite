@@ -175,8 +175,12 @@ export class Player {
 
   readonly aabb: Aabb = createAabb();
 
-  /** Deslocamento visual do auto-step, suavizado em 4 ticks. */
+  /**
+   * Deslocamento visual do auto-step, que some em alguns ticks: a câmera sobe a
+   * laje em rampa em vez de saltar. O do tick anterior existe para interpolar.
+   */
   stepOffset = 0;
+  prevStepOffset = 0;
 
   constructor(x: number, y: number, z: number) {
     this.setPosition(x, y, z);
@@ -186,6 +190,7 @@ export class Player {
     this.x = x; this.y = y; this.z = z;
     this.prevX = x; this.prevY = y; this.prevZ = z;
     this.vx = 0; this.vy = 0; this.vz = 0;
+    this.stepOffset = 0; this.prevStepOffset = 0;
     this.syncAabb();
   }
 
@@ -210,6 +215,7 @@ export class Player {
     this.prevX = this.x;
     this.prevY = this.y;
     this.prevZ = this.z;
+    this.prevStepOffset = this.stepOffset;
 
     this.jumped = false;
     this.sneaking = input.sneak && this.onGround;
@@ -505,7 +511,8 @@ export class Player {
   /** Posição dos olhos interpolada para o render. */
   eyeX(alpha: number): number { return this.prevX + (this.x - this.prevX) * alpha; }
   eyeY(alpha: number): number {
-    return this.prevY + (this.y - this.prevY) * alpha + this.eyeHeight + this.stepOffset;
+    const from = this.prevY + this.prevStepOffset;
+    return from + (this.y + this.stepOffset - from) * alpha + this.eyeHeight;
   }
   eyeZ(alpha: number): number { return this.prevZ + (this.z - this.prevZ) * alpha; }
 

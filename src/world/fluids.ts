@@ -10,6 +10,7 @@
  * pode travar o frame.
  */
 
+import { positionKey } from '../core/poskey';
 import {
   AIR, BLOCK_BY_NAME, LAVA, STONE, WATER, blockIdOf, defOf, makeState, stateBitsOf,
 } from '../data/blocks';
@@ -192,10 +193,27 @@ export class Fluids {
       const neighbor = this.world.getBlock(nx, y, nz);
       if (blockIdOf(neighbor) !== id) continue;
       const candidate = fluidLevel(neighbor) + 1;
-      if (candidate > range) continue;
+      if (candidate > range || !this.feedsSides(nx, y, nz, neighbor)) continue;
       if (best === null || candidate < best) best = candidate;
     }
     return best;
+  }
+
+  /**
+   * Este fluido corre para os lados? Só quem não tem para onde descer: em cima
+   * de bloco que segura, ou fonte sobre fonte (a tona do mar, que enche a vala
+   * aberta ao lado).
+   *
+   * `spread` já respeitava isso, `bestSupply` não: a célula vazia ao lado de uma
+   * coluna caindo se enchia sozinha, em todos os andares. Um balde no alto de
+   * uma torre de 13 blocos passava de 30 mil células de água, 512 por tick
+   * (achado em 2026-12-24).
+   */
+  private feedsSides(x: number, y: number, z: number, state: number): boolean {
+    if (y <= 0) return true;
+    const below = this.world.getBlock(x, y - 1, z);
+    if (blockIdOf(below) === blockIdOf(state)) return isSource(state) && isSource(below);
+    return !defOf(below).replaceable;
   }
 
   /**
@@ -226,7 +244,7 @@ export class Fluids {
       this.setFluid(x, y - 1, z, makeFluid(id, 1));
       return;
     }
-    if (blockIdOf(below) === id) return; // já está escorrendo
+    if (!this.feedsSides(x, y, z, makeFluid(id, level))) return; // já está escorrendo
 
     const nextLevel = level + 1;
     if (nextLevel > range) return;
@@ -364,8 +382,3 @@ const DIRS = new Int8Array([1, 0, -1, 0, 0, 1, 0, -1]);
 /** Resultados dos encontros, resolvidos pela tabela e não por número cru. */
 const OBSIDIAN_ID = BLOCK_BY_NAME.get('obsidian')?.id ?? STONE;
 const COBBLESTONE_ID = BLOCK_BY_NAME.get('cobblestone')?.id ?? STONE;
-
-function positionKey(x: number, y: number, z: number): number {
-  // 26 bits por eixo horizontal e 8 para Y cabem folgado em um double.
-  return ((x & 0x3ffffff) * 0x4000000 + (z & 0x3ffffff)) * 128 + y;
-}

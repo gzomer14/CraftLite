@@ -6,7 +6,7 @@
  * dois jogadores no mesmo mundo veem chuvas diferentes.
  */
 import { describe, expect, it } from 'vitest';
-import { MOON_PHASES, RAIN_SKY_LIGHT, Weather, weatherOfDay } from '../src/game/weather';
+import { MOON_PHASES, Weather, rainDayFactor, weatherOfDay } from '../src/game/weather';
 import { DayNight, TICKS_PER_DAY } from '../src/game/daynight';
 
 const SEED = 987654;
@@ -87,12 +87,10 @@ describe('estado de clima', () => {
 
   it('a chuva derruba o teto de luz do céu (doc 03 §8)', () => {
     const { weather } = insideRain();
-    expect(weather.skyLightCap(15)).toBeLessThanOrEqual(RAIN_SKY_LIGHT);
-
-    const clear = new Weather();
-    clear.setSeed(SEED);
-    clear.update(0);
-    if (!clear.isRaining) expect(clear.skyLightCap(15)).toBe(15);
+    expect(15 * rainDayFactor(1, weather.intensity)).toBeLessThanOrEqual(12);
+    // A tempestade escurece mais que a chuva, e o céu limpo não tira nada.
+    expect(rainDayFactor(1, 1)).toBeLessThan(rainDayFactor(1, 0.7));
+    expect(rainDayFactor(1, 0)).toBe(1);
   });
 
   it('avisa quando o clima muda de categoria, uma vez só', () => {

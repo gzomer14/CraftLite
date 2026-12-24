@@ -197,7 +197,7 @@ async function boot(): Promise<void> {
     start: (meta) => { void startGame(meta); },
     // Sala na rede local (M20): o jogo sobe como convidado, com o mundo do outro.
     join: (back) => joinRoom((meta, remote) => { menu.hideAll(); void startGame(meta, remote); }, back),
-  });
+  }, { textures: (name) => atlas.texturePixels(name), still: preset.tier === 0 });
 
   const params = new URLSearchParams(location.search);
   if (params.has('seed') || params.has('mode')) {

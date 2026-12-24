@@ -12,6 +12,38 @@ e do README — elas não têm grid por arquivo porque o registro não existia a
 
 ---
 
+## 2026-12-24 17:39 UTC · Melhorias do relatório, 1 de 4: visual
+
+**Pedido do usuário** — “Pr 18 mesclado. Pode seguir com todas as melhorias levantadas no
+documento, gostei delas”.
+
+**Resultado.** Os dez itens de "Visual e texturas" do relatório, mais dois achados no caminho: a
+lateral da grama verde-escura e a grama branca na mão. O relatório errou num ponto: a tempestade já
+escurecia o terreno; o que não escurecia eram bichos, itens e a mão.
+
+| Ação | Arquivo | O que mudou |
+|---|---|---|
+| `~` | `src/render/texgen.ts` | `DITHER_GAIN`; operadores `brickRelief`, `leafTufts` e `grassFringe`. |
+| `~` | `src/data/textures.ts`, `src/data/blocks.ts` | Folhas, tijolos, cascas, água e `block/grass_side`. |
+| `~` | `src/data/texturestyle.ts`, `src/render/texfinish.ts` | Relevo negativo para traço que é fresta. |
+| `~` | `src/data/tints.ts`, `src/render/hand.ts`, `src/render/itemsprites.ts` | Tint de grama e folha na mão e no ícone por uma função só; item menor. |
+| `~` | `src/render/shaders/terrain.glsl.ts`, `src/render/terrain.ts`, `src/render/renderer.ts` | Franja tingida, giro da grama no T1 e no T2. |
+| `~` | `src/data/biomes.ts`, `src/world/gen/terrain.ts`, `src/world/gen/heightfield.ts`, `src/world/gen/decorate.ts`, `src/world/gen/spawnsearch.ts`, `src/data/strings/names.en.ts` | Bioma `snowy_beach`; água da neve menos roxa. |
+| `~` | `src/game/weather.ts`, `src/render/scenefeed.ts` | `rainDayFactor` para terreno, bicho, item e mão. |
+| `+` | `src/ui/panorama.ts` | Paisagem de blocos do título. |
+| `~` | `src/ui/screens/title.ts`, `src/ui/menuflow.ts`, `src/main.ts` | Ligam o panorama às texturas do atlas. |
+| `~` | `src/ui/controlhint.ts`, `src/ui/hudstyle.ts`, `src/ui/markerbar.ts`, `src/ui/bossbar.ts`, `src/ui/screens/mapscreen.ts`, `src/core/pwa.ts` | Dica no alto; fonte do tema. |
+| `~` | `scripts/ui-fit.mjs` | A paisagem do título é fundo e passa da borda de propósito. |
+| `+` | `tests/visual.test.ts` | 13 casos. |
+| `~` | `tests/weather.test.ts`, `tests/m23polish.test.ts` | Acompanham a conta única da chuva e a dica no alto. |
+| `~` | `README.md`, `docs/15-status.md`, `docs/16-auditoria.md` | Métricas, correções e esta sessão. |
+
+**Verificação.** 2.642 testes em 139 arquivos, lint, build e orçamento de 350 KB (320,1 KB em
+português, 333,5 KB em inglês); `npm run smoke` (15 passos) e `npm run ui:fit` (27 telas × 2
+tamanhos). Visto no Chromium, no nível médio. Nada foi visto em aparelho.
+
+---
+
 ## 2026-12-24 17:13 UTC · Revisão geral do jogo
 
 **Pedido do usuário** — “Consegue dar uma revisada completa no jogo, em tudo que foi implementado

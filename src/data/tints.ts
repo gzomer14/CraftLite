@@ -75,3 +75,21 @@ export function dyeRgbOf(def: BlockDef): [number, number, number] | null {
   const t = dyeTint(dye);
   return [Math.round(t[0] * 255), Math.round(t[1] * 255), Math.round(t[2] * 255)];
 }
+
+/** Alfa que marca a franja da lateral da grama (0,75): é o que o tint pinta ali. */
+export const FRINGE_ALPHA = 191;
+
+/** Cores de grama e folha fora do mundo (ícone e mão): as da planície. */
+const INVENTORY_GRASS: [number, number, number] = [0x91, 0xbd, 0x59];
+const INVENTORY_FOLIAGE: [number, number, number] = [0x77, 0xab, 0x2f];
+
+/**
+ * Cor com que o desenho cinza do bloco aparece no inventário e na mão, em
+ * 0..255, ou `null` quando ele não é tingido. No bloco de grama ela vale só
+ * para a face de cima.
+ */
+export function inventoryTintOf(def: BlockDef): [number, number, number] | null {
+  return dyeRgbOf(def)
+    ?? (def.tint === 'grass' ? INVENTORY_GRASS
+      : def.tint === 'foliage' ? INVENTORY_FOLIAGE : null);
+}

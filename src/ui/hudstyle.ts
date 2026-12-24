@@ -80,13 +80,13 @@ export function injectStyle(): void {
   /* --touch-pad e publicado pela TouchUi: sem isto o botao de pular, que fica
      no canto de baixo, passa por cima do fim da barra de fome. */
   max-width:calc(100vw - 16px - 2 * var(--touch-pad, 0px));
-  font:calc(7 * var(--px) * var(--hud-text,1))/1 ui-monospace,monospace;letter-spacing:calc(0.5 * var(--px));
+  font:calc(7 * var(--px) * var(--hud-text,1))/1 var(--cl-font,system-ui,sans-serif);letter-spacing:calc(0.5 * var(--px));
   text-shadow:var(--px) var(--px) 0 #000;pointer-events:none}
 /* Objetivo: canto superior esquerdo, discreto. Sai do caminho do F3, que ocupa
    a mesma região só quando ligado. */
 #hud .objective{position:absolute;left:calc(4 * var(--px));
   top:calc(4 * var(--px) + env(safe-area-inset-top,0px));
-  font:calc(5 * var(--px) * var(--hud-text,1))/1.3 ui-monospace,monospace;color:#e8e2c8;
+  font:600 calc(max(12px,5 * var(--px)) * var(--hud-text,1))/1.3 var(--cl-font,system-ui,sans-serif);color:#fff3c4;
   text-shadow:var(--px) var(--px) 0 #000;max-width:60vw;pointer-events:none}
 #hud.high-contrast .objective{text-shadow:none;background:#000000cc;
   padding:calc(1 * var(--px)) calc(2 * var(--px));border-radius:2px}
@@ -104,16 +104,16 @@ export function injectStyle(): void {
 #hud.high-contrast .hotbar{background:#000000cc}
 #hud .armor{position:absolute;left:50%;transform:translateX(-50%);
   bottom:calc(41 * var(--px) + env(safe-area-inset-bottom,0px));color:#c0c0c0;
-  font:calc(7 * var(--px) * var(--hud-text,1))/1 ui-monospace,monospace;letter-spacing:calc(0.5 * var(--px));
+  font:calc(7 * var(--px) * var(--hud-text,1))/1 var(--cl-font,system-ui,sans-serif);letter-spacing:calc(0.5 * var(--px));
   text-shadow:var(--px) var(--px) 0 #000}
 #hud .toast{position:absolute;left:50%;transform:translateX(-50%);
   bottom:calc(53 * var(--px) + env(safe-area-inset-bottom,0px));
   padding:calc(2 * var(--px)) calc(4 * var(--px));background:#00000099;color:#fff;
-  font:calc(6 * var(--px))/1.3 ui-monospace,monospace;text-align:center;max-width:80vw}
+  font:calc(6 * var(--px))/1.3 var(--cl-font,system-ui,sans-serif);text-align:center;max-width:80vw}
 #hud .subtitle{position:absolute;right:calc(4 * var(--px) + env(safe-area-inset-right,0px));
   bottom:calc(47 * var(--px) + env(safe-area-inset-bottom,0px));
   padding:calc(2 * var(--px)) calc(3 * var(--px));background:#00000099;color:#e8e8e8;
-  font:calc(5 * var(--px))/1.3 ui-monospace,monospace;max-width:50vw;text-align:right}
+  font:calc(5 * var(--px))/1.3 var(--cl-font,system-ui,sans-serif);max-width:50vw;text-align:right}
 #hud .xp{position:absolute;left:50%;transform:translateX(-50%);
   bottom:calc(27 * var(--px) + env(safe-area-inset-bottom,0px));
   width:calc(182 * var(--px));max-width:calc(100vw - 16px);height:calc(5 * var(--px));
@@ -121,14 +121,14 @@ export function injectStyle(): void {
 #hud .xp i{display:block;height:100%;background:var(--hud-xp,#7bd63b);transform-origin:left center;
   transform:scaleX(0)}
 #hud .xp span{position:absolute;left:50%;top:calc(-5 * var(--px));transform:translateX(-50%);
-  color:var(--hud-xp,#7bd63b);font:calc(7 * var(--px) * var(--hud-text,1))/1 ui-monospace,monospace;
+  color:var(--hud-xp,#7bd63b);font:calc(7 * var(--px) * var(--hud-text,1))/1 var(--cl-font,system-ui,sans-serif);
   text-shadow:var(--px) var(--px) 0 #000,calc(-1 * var(--px)) 0 0 #000}
 #hud .achievement{position:absolute;top:calc(4 * var(--px) + env(safe-area-inset-top,0px));
   right:calc(4 * var(--px) + env(safe-area-inset-right,0px));
   display:grid;gap:calc(1 * var(--px));max-width:min(70vw,calc(120 * var(--px)));
   padding:calc(3 * var(--px)) calc(4 * var(--px));background:#1c1420ee;
   border:var(--px) solid #b46ee8;color:#fff;
-  font:calc(5 * var(--px))/1.3 ui-monospace,monospace;
+  font:calc(5 * var(--px))/1.3 var(--cl-font,system-ui,sans-serif);
   transform:translateX(120%);transition:transform .25s ease-out}
 #hud .achievement.in{transform:translateX(0)}
 #hud .achievement strong{color:#f7d94c;font-weight:700}
@@ -136,7 +136,7 @@ export function injectStyle(): void {
 @media (prefers-reduced-motion:reduce){#hud .achievement{transition:none}}
 #hud .fps{position:absolute;right:calc(4 * var(--px));
   top:calc(4 * var(--px) + env(safe-area-inset-top,0px));
-  font:calc(5 * var(--px) * var(--hud-text,1))/1 ui-monospace,monospace;color:#e8e2c8;
+  font:calc(5 * var(--px) * var(--hud-text,1))/1 var(--cl-font,system-ui,sans-serif);color:#e8e2c8;
   text-shadow:var(--px) var(--px) 0 #000;pointer-events:none}
 #hud.high-contrast .fps{text-shadow:none;background:#000000cc;
   padding:calc(1 * var(--px)) calc(2 * var(--px))}

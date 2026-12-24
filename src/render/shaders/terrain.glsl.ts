@@ -25,6 +25,24 @@ float lightCurve(float level) {
   return pow(0.8, 15.0 - level);
 }`;
 
+/**
+ * Gira e espelha o ladrilho por bloco (revisão de 2026-12-24): a mesma grama
+ * repetida em fileira desenhava faixas num campo aberto. Oito orientações
+ * sorteadas pela posição do bloco na section; conta inteira em `highp`, que o
+ * GLSL 3.00 garante no fragment. Só no T1 e no T2 (`GRASS_TURN`): são umas dez
+ * instruções por pixel opaco, e no T0 a grama fica como era. No WebGL1 também.
+ */
+const TURN_FN = `
+vec2 turnTile(vec2 uv) {
+  highp ivec2 cell = ivec2(floor(uv)) & 15;
+  highp int h = cell.x * 374 + cell.y * 668 + 91;
+  h = (h ^ (h >> 5)) * 1274;
+  h = h ^ (h >> 9);
+  vec2 f = fract(uv);
+  f = mix(f, 1.0 - f, vec2(h & 1, (h >> 1) & 1));
+  return mix(f, f.yx, float((h >> 2) & 1));
+}`;
+
 export const TERRAIN_VS_300 = `#version 300 es
 precision highp float;
 
@@ -82,6 +100,12 @@ void main() {
   gl_Position = uViewProj * world;
 
   vUv = vec3(u, v, layer);
+#ifdef GRASS_TURN
+  // Topo da grama: UV presa ao mundo, para o giro por bloco não mudar quando
+  // o greedy refaz os quads. Ver TURN_FN.
+  bool grassTop = tint == 1u && face == 2u;
+  if (grassTop) vUv.xy = local.xz;
+#endif
 
   float light = max(bl, sl * uDayFactor);
   vLight = max(lightCurve(light), uMinSkyLight) * AO_LEVELS[ao] * FACE_SHADE[face];
@@ -97,6 +121,14 @@ void main() {
 #endif
   vTint = tintColor;
   vDye = tint >= ${TINT_DYE_BASE}u ? 1.0 : 0.0;
+  // Bloco de grama: por baixo é terra sem tint, e de lado só a franja é tingida.
+  if (tint == 1u && face != 2u) {
+    vDye = 2.0;
+    if (face == 3u) vTint = vec3(1.0);
+  }
+#ifdef GRASS_TURN
+  if (grassTop) vDye = -1.0;
+#endif
   vFogDepth = gl_Position.w;
 }
 `;
@@ -119,15 +151,27 @@ uniform vec3 uMediumTint;     // M14: tom de dentro da água ou da lava; branco 
 
 out vec4 fragColor;
 
+#ifdef GRASS_TURN
+${TURN_FN}
+#endif
+
 void main() {
-  vec4 texel = atlasTexel(fract(vUv.xy), vUv.z, vUv.xy);
+#ifdef GRASS_TURN
+  // \`vDye\` negativo é o topo da grama; o programa opaco não usa corante.
+  vec2 st = mix(fract(vUv.xy), turnTile(vUv.xy), step(vDye, -0.5));
+#else
+  vec2 st = fract(vUv.xy);
+#endif
+  vec4 texel = atlasTexel(st, vUv.z, vUv.xy);
 #ifdef ALPHA_TEST
   if (texel.a < 0.5) discard;
   // Corante só tinge pixel de alfa cheio: madeira e travesseiro da cama são
   // marcados com 0,75 no desenho (\`data/textures.ts\`, M13).
   vec3 tint = mix(vTint, vec3(1.0), vDye * step(texel.a, 0.9));
 #else
-  vec3 tint = vTint;
+  // Lateral da grama (\`vDye\` 2): alfa 0,75 é franja, 1 é terra. Rampa, e não
+  // degrau, porque nos mips os dois se misturam.
+  vec3 tint = mix(vTint, vec3(1.0), step(1.5, vDye) * clamp(texel.a * 4.0 - 3.0, 0.0, 1.0));
 #endif
   vec3 color = texel.rgb * vLight * tint * uMediumTint;
 
@@ -206,6 +250,11 @@ void main() {
   float light = max(bl, sl * uDayFactor);
   vLight = max(lightCurve(light), uMinSkyLight) * aoMul * shade;
   vTint = tintColor;
+  // Bloco de grama: por baixo é terra sem tint, e de lado só a franja é tingida.
+  if (tint > 0.5 && tint < 1.5 && (face < 1.5 || face > 2.5)) {
+    vDye = 2.0;
+    if (face > 2.5 && face < 3.5) vTint = vec3(1.0);
+  }
 
   // Sem texture array: converte a camada em offset dentro do atlas 2D.
   float layer = aUvLight.z;
@@ -242,7 +291,9 @@ void main() {
   // marcados com 0,75 no desenho (\`data/textures.ts\`, M13).
   vec3 tint = mix(vTint, vec3(1.0), vDye * step(texel.a, 0.9));
 #else
-  vec3 tint = vTint;
+  // Lateral da grama (\`vDye\` 2): alfa 0,75 é franja, 1 é terra. Rampa, e não
+  // degrau, porque nos mips os dois se misturam.
+  vec3 tint = mix(vTint, vec3(1.0), step(1.5, vDye) * clamp(texel.a * 4.0 - 3.0, 0.0, 1.0));
 #endif
   vec3 color = texel.rgb * vLight * tint * uMediumTint;
 

@@ -8,10 +8,11 @@ import { CHECK_EVERY, SAVE_EVERY, SaveCadence, signature } from '../src/net/save
 import type { ItemStack } from '../src/data/items';
 
 describe('dica de controle', () => {
-  it('fica abaixo da mira, e não presa ao chão sobre a vida e a fome', () => {
-    // Era `bottom: 30 × --px`, e a faixa de vida e fome do HUD fica em 33.
+  it('fica no alto: nem no chão sobre a vida e a fome, nem em cima da mira', () => {
+    // Era `bottom: 30 × --px`, e a faixa de vida e fome do HUD fica em 33. Depois
+    // foi logo abaixo da mira, e tapava o bloco mirado (revisão de 2026-12-24).
     expect(HINT_CSS).not.toMatch(/bottom:/);
-    expect(HINT_CSS).toMatch(/top:calc\(50% \+/);
+    expect(HINT_CSS).toMatch(/top:calc\(17 \* var\(--px/);
   });
 });
 

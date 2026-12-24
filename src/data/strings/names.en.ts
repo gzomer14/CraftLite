@@ -337,7 +337,7 @@ export const BIOME_NAMES_EN: Record<string, string> = {
   ocean: 'Ocean', beach: 'Beach', plains: 'Plains', forest: 'Forest', taiga: 'Taiga',
   desert: 'Desert', savanna: 'Savanna', snowy_plains: 'Snowy Plains', mountains: 'Mountains',
   swamp: 'Swamp', river: 'River', birch_forest: 'Birch Forest', flower_plains: 'Flower Plains',
-  jungle: 'Jungle',
+  jungle: 'Jungle', snowy_beach: 'Snowy Beach',
 };
 
 /** `[título, descrição]` de cada conquista. */

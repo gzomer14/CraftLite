@@ -25,7 +25,7 @@
  * mão muda — trocar de slot é raro, e o caminho de render não aloca nada.
  */
 
-import { dyeRgbOf } from '../data/tints';
+import { inventoryTintOf } from '../data/tints';
 import {
   createMat4, identity, multiply, perspective, rotateX, rotateY, scaleMat, translate, type Mat4,
 } from '../core/math';
@@ -100,6 +100,9 @@ export class HandAnimation {
     return lerpTicks(this.prevBob, this.bob, alpha);
   }
 }
+/** Face de cima, na ordem do terreno (+X, −X, +Y, −Y, +Z, −Z). */
+const TOP_FACE = 2;
+
 /** Tom de pele da mão vazia. */
 const SKIN = [0.85, 0.66, 0.52] as const;
 
@@ -122,10 +125,12 @@ uniform mat4 uModel;
 out vec2 vUv;
 out float vLayer;
 out float vShade;
+out float vTinted;
 void main() {
   vUv = aUv;
   vLayer = aLayer;
-  vShade = aShade;
+  vShade = abs(aShade);
+  vTinted = step(0.0, aShade);
   gl_Position = uProj * uModel * vec4(aPos, 1.0);
 }
 `;
@@ -136,6 +141,7 @@ precision mediump sampler2DArray;
 in vec2 vUv;
 in float vLayer;
 in float vShade;
+in float vTinted;
 uniform sampler2DArray uAtlas;
 ${ATLAS_TEXEL_300}
 uniform sampler2D uSprites;
@@ -154,7 +160,7 @@ void main() {
     texel = uColor;
   }
   if (texel.a < 0.5) discard;
-  fragColor = vec4(texel.rgb * vShade * uColor.rgb, 1.0);
+  fragColor = vec4(texel.rgb * vShade * mix(uColor.aaa, uColor.rgb, max(vTinted, clamp(4.0 - 4.0 * texel.a, 0.0, 1.0))), 1.0);
 }
 `;
 
@@ -169,10 +175,12 @@ uniform mat4 uModel;
 varying vec2 vUv;
 varying float vLayer;
 varying float vShade;
+varying float vTinted;
 void main() {
   vUv = aUv;
   vLayer = aLayer;
-  vShade = aShade;
+  vShade = abs(aShade);
+  vTinted = step(0.0, aShade);
   gl_Position = uProj * uModel * vec4(aPos, 1.0);
 }
 `;
@@ -182,6 +190,7 @@ precision mediump float;
 varying vec2 vUv;
 varying float vLayer;
 varying float vShade;
+varying float vTinted;
 uniform sampler2D uAtlas;
 uniform sampler2D uSprites;
 uniform vec2 uAtlasTiles;   // colunas, 1/colunas
@@ -200,7 +209,7 @@ void main() {
     texel = uColor;
   }
   if (texel.a < 0.5) discard;
-  gl_FragColor = vec4(texel.rgb * vShade * uColor.rgb, 1.0);
+  gl_FragColor = vec4(texel.rgb * vShade * mix(uColor.aaa, uColor.rgb, max(vTinted, clamp(4.0 - 4.0 * texel.a, 0.0, 1.0))), 1.0);
 }
 `;
 
@@ -255,8 +264,9 @@ export function handPose(
   out.yaw = 0.62 - arc * 0.5;
   out.pitch = 0.18 + arc * 1.1;
   // A escala segue a altura visível, senão a mão encolhe em tela estreita.
-  // 0.5 dá um item com cerca de um quarto da altura da tela.
-  out.scale = halfHeight * 0.5;
+  // Era 0,5: o cubo, visto pela diagonal, tomava perto de 40% da altura da tela
+  // e tapava o canto onde se anda (revisão de 2026-12-24).
+  out.scale = halfHeight * 0.36;
   return out;
 }
 
@@ -396,11 +406,13 @@ export class HandRenderer {
       if (blockId !== undefined) {
         this.mode = 0;
         this.vertexCount = buildBlockCube(this.data, this.atlas, blockId);
-        // Lã colorida é o desenho cinza tingido (M13): a mão tinge igual.
-        const dye = dyeRgbOf(defOf(makeState(blockId)));
-        this.tint[0] = dye === null ? 1 : dye[0] / 255;
-        this.tint[1] = dye === null ? 1 : dye[1] / 255;
-        this.tint[2] = dye === null ? 1 : dye[2] / 255;
+        // Lã, grama e folha são desenho cinza tingido (M13): a mão tinge igual.
+        // Até a revisão de 2026-12-24 só a lã passava por aqui, e o bloco de
+        // grama e as folhas ficavam brancos na mão.
+        const rgb = inventoryTintOf(defOf(makeState(blockId)));
+        this.tint[0] = rgb === null ? 1 : rgb[0] / 255;
+        this.tint[1] = rgb === null ? 1 : rgb[1] / 255;
+        this.tint[2] = rgb === null ? 1 : rgb[2] / 255;
       } else {
         this.mode = 1;
         // Item sem sprite (não deveria acontecer) cai na mão vazia, que é
@@ -493,7 +505,8 @@ export class HandRenderer {
       gl.uniform4f(this.uniforms.uColor, SKIN[0] * shade, SKIN[1] * shade, SKIN[2] * shade, 1);
     } else {
       const t = this.mode === 0 ? this.tint : NO_TINT;
-      gl.uniform4f(this.uniforms.uColor, shade * t[0], shade * t[1], shade * t[2], 1);
+      // O alfa leva a luz sem o tint, para a face que não é tingida.
+      gl.uniform4f(this.uniforms.uColor, shade * t[0], shade * t[1], shade * t[2], shade);
     }
 
     gl.enable(gl.DEPTH_TEST);
@@ -580,7 +593,10 @@ function buildBlockCube(out: Float32Array, atlas: Atlas, blockId: number): numbe
       // Face de pé: linha 0 do desenho no alto, como no terreno (`mesh.ts`).
       out[o + 4] = isUprightFace(face) ? 1 - FACE_UVS[v * 2 + 1] : FACE_UVS[v * 2 + 1];
       out[o + 5] = layers[face];
-      out[o + 6] = FACE_SHADE[face];
+      // Sinal negativo = face sem tint, fora o pixel marcado pelo alfa: na grama,
+      // o topo inteiro e a franja da lateral.
+      out[o + 6] = def.tint === 'grass' && face !== TOP_FACE && def.shape === 'cube'
+        ? -FACE_SHADE[face] : FACE_SHADE[face];
       n++;
     }
   }

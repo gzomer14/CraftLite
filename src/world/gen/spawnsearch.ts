@@ -22,7 +22,7 @@ const STEP = 16;
 const MAX_RING = 32;
 /** Mais alto que isto é pico de montanha: nascer lá é nascer num penhasco. */
 const MAX_HEIGHT = SEA_LEVEL + 40;
-const WATERY = new Set(['ocean', 'beach']);
+const WATERY = new Set(['ocean', 'beach', 'snowy_beach']);
 
 export function isGoodSpawn(field: HeightField, x: number, z: number): boolean {
   const sample = field.sample(x, z);

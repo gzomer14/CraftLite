@@ -15,8 +15,7 @@
  */
 
 import { decodeDataUrl } from '../core/dataurl';
-import { dyeRgbOf } from '../data/tints';
-import { BIOMES } from '../data/biomes';
+import { FRINGE_ALPHA, inventoryTintOf } from '../data/tints';
 import { defOf, hasFrontTex, makeState, texOf } from '../data/blocks';
 import {
   BOX_STRIDE, MAX_BOXES, MOUNT_FLOOR, SHAPE_BUTTON, SHAPE_BY_NAME, SHAPE_CROSS, SHAPE_LEVER,
@@ -52,11 +51,6 @@ export interface SpriteSource {
   /** RGBA 16×16 da textura, ou `null` se ela não existe. */
   texturePixels(name: string): Uint8ClampedArray | null;
 }
-
-/** Tint fixo usado nos sprites de grama e folha — o do bioma de planície. */
-const PLAINS = BIOMES.find((b) => b.name === 'plains');
-const GRASS_TINT = rgbOf(PLAINS?.grassTint ?? 0x91bd59);
-const FOLIAGE_TINT = rgbOf(PLAINS?.foliageTint ?? 0x77ab2f);
 
 export interface ItemSheet {
   /** RGBA da folha inteira. */
@@ -249,11 +243,11 @@ export function drawBlockIsometric(
   if (top === null && side === null) return;
 
   // Lã das dezesseis cores é um desenho cinza tingido (M13): o sprite pinta igual.
-  const dye = dyeRgbOf(def);
-  const topTint = dye ?? (def.tint === 'grass' ? GRASS_TINT : def.tint === 'foliage' ? FOLIAGE_TINT : null);
-  const sideTint = dye ?? (def.tint === 'foliage' ? FOLIAGE_TINT : null);
+  const topTint = inventoryTintOf(def);
+  const sideTint = def.tint === 'grass' ? null : topTint;
   const topPixels = top ?? side;
-  const sidePixels = side ?? top;
+  const sidePixels = def.tint === 'grass' && side !== null && topTint !== null
+    ? tintMarked(side, topTint) : side ?? top;
   if (topPixels === null || sidePixels === null) return;
   // Dispensador, liberador e observador (M15): a frente vai na face da esquerda.
   const frontPixels = hasFrontTex(def)
@@ -488,6 +482,16 @@ export function outlineOpaque(out: Uint8ClampedArray, size: number): void {
   }
 }
 
+/** Cópia com o tint já aplicado nos pixels marcados — a franja da grama. */
+function tintMarked(pixels: Uint8ClampedArray, tint: Rgb): Uint8ClampedArray {
+  const out = pixels.slice();
+  for (let o = 0; o < out.length; o += 4) {
+    if (out[o + 3] !== FRINGE_ALPHA) continue;
+    for (let c = 0; c < 3; c++) out[o + c] = (out[o + c] * tint[c]) / 255;
+  }
+  return out;
+}
+
 /** Escreve um texel da textura no pixel de destino, com sombra e tint. */
 function plot(
   out: Uint8ClampedArray, size: number, x: number, y: number,
@@ -522,10 +526,6 @@ function shade(color: Rgb, mul: number): Rgb {
     Math.min(255, color[1] * mul),
     Math.min(255, color[2] * mul),
   ];
-}
-
-function rgbOf(hex: number): Rgb {
-  return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
 }
 
 function blit(

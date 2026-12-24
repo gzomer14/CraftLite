@@ -14,6 +14,7 @@ import { Particles } from './particles';
 import { SelectionPass } from './selection';
 import { SkyPass } from './sky';
 import { dimensionOf } from '../data/dimensions';
+import { rainDayFactor } from '../game/weather';
 import { TerrainPass, type SkyParams } from './terrain';
 import { MEDIUM_AIR, applyMedium, type Medium } from './medium';
 import { createBiomeTint, type BiomeTint } from './biometint';
@@ -169,7 +170,7 @@ export class Renderer {
   constructor(ctx: GlContext, atlas: Atlas, preset: Preset) {
     this.ctx = ctx;
     this.biomeTint = createBiomeTint(ctx);
-    this.terrain = new TerrainPass(ctx, atlas, this.biomeTint);
+    this.terrain = new TerrainPass(ctx, atlas, this.biomeTint, preset.tier > 0);
     this.sky = new SkyPass(ctx);
     this.selection = new SelectionPass(ctx, atlas);
     this.particles = new Particles(ctx, preset);
@@ -287,7 +288,7 @@ export class Renderer {
       this.skyParams.fogColor.set(this.sky.horizon);
       return;
     }
-    this.skyParams.dayFactor = dayFactor * (1 - rain * 0.45);
+    this.skyParams.dayFactor = rainDayFactor(dayFactor, rain);
     /*
      * O raio clareia céu, névoa e iluminação global no mesmo passo.
      *

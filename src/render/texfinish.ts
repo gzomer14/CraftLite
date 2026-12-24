@@ -34,7 +34,12 @@
 import type { Rgb } from './texgen';
 
 export interface FinishStyle {
-  /** Força do relevo direcional. 0 desliga. */
+  /**
+   * Força do relevo direcional. 0 desliga. Positivo lê o **escuro como alto** (o
+   * miolo da célula no pedregulho, na terra e no cascalho); negativo lê o claro
+   * como alto, que é o certo para tijolo, tábua e folha, onde o traço escuro é
+   * fresta (revisão de 2026-12-24).
+   */
   relief: number;
   /** Força do chanfro de borda. 0 desliga. */
   rim: number;
@@ -89,7 +94,7 @@ export function applyFinish(
   }
   mean = opaque === 0 ? 0.5 : mean / opaque;
 
-  if (style.relief > 0) relief(data, luma, size, mask, style.relief);
+  if (style.relief !== 0) relief(data, luma, size, mask, style.relief);
   if (style.sharpen > 0) sharpen(data, size, mask, style.sharpen);
   tone(data, count, style, mean * 255);
   if (style.rim > 0 && !cutout) bevel(data, size, style.rim);

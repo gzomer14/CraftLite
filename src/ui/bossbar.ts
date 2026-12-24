@@ -50,7 +50,7 @@ function injectStyle(): void {
   css.textContent = `
 #hud .boss-bar{position:absolute;top:8px;left:50%;transform:translateX(-50%);
   width:min(60vw,360px);text-align:center;pointer-events:none;
-  font:12px/1.2 ui-monospace,monospace;color:#fff;text-shadow:1px 1px 0 #000}
+  font:12px/1.2 var(--cl-font,system-ui,sans-serif);color:#fff;text-shadow:1px 1px 0 #000}
 #hud .boss-track{margin-top:3px;height:6px;background:#2a0f33;border:1px solid #000;overflow:hidden}
 #hud .boss-fill{height:100%;background:#c23bd6;transform-origin:left center}
 `;

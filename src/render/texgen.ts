@@ -253,6 +253,92 @@ export function bricks(w: number, h: number, mortar: Rgb): TexOp {
   };
 }
 
+/**
+ * Tijolo com volume (revisão de 2026-12-24): argamassa funda, a quina de cima e
+ * da esquerda clara e a de baixo e da direita escura.
+ *
+ * `emboss` não serve aqui: ele lê a luminância como **buraco** (o que é certo
+ * para o miolo escuro da pedra celular), e num tijolo acendia justamente a
+ * quina da direita — o rejunte parecia saltado para fora da parede.
+ */
+export function brickRelief(w: number, h: number, mortar: Rgb, amount: number): TexOp {
+  const lay = bricks(w, h, mortar);
+  return (c) => {
+    lay(c);
+    const d = c.data;
+    for (let y = 0; y < N; y++) {
+      const row = (y / h) | 0;
+      const shift = (row & 1) === 1 ? (w >> 1) : 0;
+      const by = y % h;
+      if (by === 0) continue;
+      for (let x = 0; x < N; x++) {
+        const bx = (x + shift) % w;
+        if (bx === 0) continue;
+        let k = 1;
+        if (by === 1 || bx === 1) k += amount;
+        if (by === h - 1 || bx === w - 1) k -= amount;
+        const o = idx(x, y);
+        d[o] *= k;
+        d[o + 1] *= k;
+        d[o + 2] *= k;
+      }
+    }
+  };
+}
+
+/**
+ * Copa de folhas: tufos pequenos, cada um claro em cima e escuro embaixo, sobre
+ * um fundo de sombra. `count` tufos de ~3 px bastam para fechar o ladrilho; o
+ * que sobra de fundo é que o `alphaMask` fura.
+ */
+export function leafTufts(count: number, light: number, dark: number): TexOp {
+  return (c) => {
+    const d = c.data;
+    for (let i = 0; i < count; i++) {
+      const h = hash2(c.seed, i, 3, 173);
+      const bx = h % N;
+      const by = (h >>> 8) % N;
+      const tone = 0.9 + ((h >>> 16) & 255) / 255 * 0.2;
+      for (let oy = -1; oy <= 1; oy++) {
+        for (let ox = -1; ox <= 1; ox++) {
+          // Sem as quinas de baixo, o tufo lê como folha e não como quadrado.
+          if (oy === 1 && ox !== 0) continue;
+          const v = (light + (dark - light) * ((oy + 1) / 2)) * tone;
+          const o = idx(bx + ox, by + oy);
+          d[o] = v;
+          d[o + 1] = v;
+          d[o + 2] = v;
+          d[o + 3] = 255;
+        }
+      }
+    }
+  };
+}
+
+/**
+ * Franja de grama sobre a terra: 3 a 6 px irregulares no alto, em cinza e com o
+ * alfa `mark`, que diz ao shader onde o tint vale. O pixel logo abaixo escurece,
+ * como sombra da borda.
+ */
+export function grassFringe(mark: number): TexOp {
+  return (c) => {
+    const d = c.data;
+    for (let x = 0; x < N; x++) {
+      const deep = 2 + (hash2(c.seed, x >> 1, 0, 57) % 3) + (hash2(c.seed, x, 1, 57) & 1);
+      for (let y = 0; y <= deep; y++) {
+        const o = idx(x, y);
+        const v = 236 - (y / deep) * 38 + ((hash2(c.seed, x, y, 58) & 31) - 16);
+        d[o] = v;
+        d[o + 1] = v;
+        d[o + 2] = v;
+        d[o + 3] = mark;
+      }
+      const under = idx(x, deep + 1);
+      for (let k = 0; k < 3; k++) d[under + k] *= 0.74;
+    }
+  };
+}
+
 /** Manchas orgânicas — folhas, grama. */
 export function blobs(color: Rgb, count: number, radius: number): TexOp {
   return (c) => {
@@ -303,13 +389,24 @@ const BAYER4 = new Int8Array([
   15, 7, 13, 5,
 ]);
 
+/**
+ * Quanto do pontilhado pedido na receita chega à textura (revisão de
+ * 2026-12-24). Com 1, a matriz de Bayer somava até ±15 de brilho num quadriculado
+ * regular, o relevo e a nitidez do acabamento o amplificavam, e **todo** bloco do
+ * jogo aparecia com um xadrez miúdo por cima do desenho. Um quarto quebra a
+ * chapada do ruído sem virar padrão. É um número só, e não uma edição nas ~200
+ * receitas, porque a intensidade relativa entre elas estava certa.
+ */
+const DITHER_GAIN = 0.25;
+
 /** Dithering ordenado 4×4 — é o que dá cara de pixel art. */
 export function dither(intensity: number): TexOp {
+  const gain = intensity * DITHER_GAIN * 255 * 2;
   return (c) => {
     const d = c.data;
     for (let y = 0; y < N; y++) {
       for (let x = 0; x < N; x++) {
-        const t = (BAYER4[(y & 3) * 4 + (x & 3)] / 15 - 0.5) * 2 * intensity * 255;
+        const t = (BAYER4[(y & 3) * 4 + (x & 3)] / 15 - 0.5) * gain;
         const o = idx(x, y);
         d[o] += t;
         d[o + 1] += t;

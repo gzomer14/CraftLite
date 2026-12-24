@@ -71,7 +71,7 @@ export const BIOMES: readonly BiomeDef[] = [
 
   { id: 7, name: 'snowy_plains', display: 'Planície Nevada', surface: SNOW_BLOCK, filler: DIRT,
     heightOffset: 2, heightScale: 0.6,
-    grassTint: 0x80b497, foliageTint: 0x60a17b, waterTint: 0x3938c9,
+    grassTint: 0x80b497, foliageTint: 0x60a17b, waterTint: 0x3d62cf,
     temperature: [-1.0, -0.4], humidity: [-1.0, 1.0] },
 
   { id: 8, name: 'mountains', display: 'Montanhas', surface: STONE, filler: STONE,
@@ -109,13 +109,22 @@ export const BIOMES: readonly BiomeDef[] = [
     heightOffset: 5, heightScale: 1.0,
     grassTint: 0x59c93c, foliageTint: 0x30bb0b, waterTint: 0x3f76e4,
     temperature: [0.8, 1.0], humidity: [0.55, 1.0] },
+
+  // Praia fria (revisão de 2026-12-24): a areia amarela acabava numa parede de
+  // neve. Aqui a neve desce em manchas até a areia (`world/gen/terrain.ts`).
+  // Sem faixa de clima: quem a escolhe é `pickBiome`.
+  { id: 14, name: 'snowy_beach', display: 'Praia Nevada', surface: SNOW_BLOCK, filler: SAND,
+    heightOffset: 0, heightScale: 0.25,
+    grassTint: 0x80b497, foliageTint: 0x60a17b, waterTint: 0x3d62cf },
 ];
 
 export const BIOME_OCEAN = 0;
 export const BIOME_BEACH = 1;
 export const BIOME_PLAINS = 2;
 export const BIOME_MOUNTAINS = 8;
+export const BIOME_SNOWY_PLAINS = 7;
 export const BIOME_RIVER = 10;
+export const BIOME_SNOWY_BEACH = 14;
 
 /** Tabela achatada de tints, para o shader consultar por índice sem branch. */
 export function biomeTintTable(): Float32Array {
@@ -144,7 +153,11 @@ export function pickBiome(
   height: number, seaLevel: number, temperature: number, humidity: number, erosion: number,
 ): number {
   if (height < seaLevel - 2) return BIOME_OCEAN;
-  if (height <= seaLevel + 2) return BIOME_BEACH;
+  if (height <= seaLevel + 2) {
+    // Só o frio extremo paga a busca de clima: a planície nevada para em −0,4.
+    return temperature < -0.3 && pickClimateBiome(temperature, humidity) === BIOME_SNOWY_PLAINS
+      ? BIOME_SNOWY_BEACH : BIOME_BEACH;
+  }
   // Erosão baixa = relevo acentuado; acima de certa altura vira montanha.
   if (erosion < -0.35 && height > seaLevel + 26) return BIOME_MOUNTAINS;
 

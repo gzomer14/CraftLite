@@ -126,6 +126,15 @@ export function rotateX(out: Mat4, rad: number): Mat4 {
   return out;
 }
 
+export function rotateZ(out: Mat4, rad: number): Mat4 {
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  identity(out);
+  out[0] = c; out[1] = s;
+  out[4] = -s; out[5] = c;
+  return out;
+}
+
 /**
  * Inversa de uma 4×4 geral. Usada para reconstruir o raio de um pixel da tela,
  * que é o que o Modo A de toque precisa: o raycast parte do dedo, não do centro.

@@ -76,12 +76,38 @@ describe('extrusão do sprite', () => {
 
   it('a borda sai na divisa da silhueta, não na do sprite', () => {
     const { verts } = build(SQUARE);
-    // Só as bordas laterais: a frente e o verso cobrem o tile inteiro.
+    // Só as bordas laterais: a frente e o verso têm o teste deles.
     const laterais = verts.filter((v) => Math.abs(v.shade - 0.78) < 1e-6);
     const xs = laterais.map((v) => v.x);
     // O quadrado ocupa as colunas 1 e 2 de 4: −0,375 e +0,375 em modelo.
     expect(Math.min(...xs)).toBeCloseTo(-HALF / 2, 6);
     expect(Math.max(...xs)).toBeCloseTo(HALF / 2, 6);
+  });
+
+  it('a frente cobre só o desenho, não a margem transparente', () => {
+    const { verts } = build(SQUARE);
+    const front = verts.filter((v) => v.shade === 1);
+    expect(front).toHaveLength(6);
+    for (const v of front) {
+      expect(Math.abs(v.x)).toBeCloseTo(HALF / 2, 6);
+      expect(Math.abs(v.y)).toBeCloseTo(HALF / 2, 6);
+      // A textura acompanha: o canto do quad é o canto do desenho na folha.
+      expect(v.u).toBeCloseTo((v.x / HALF + 1) / 2, 6);
+      expect(v.v).toBeCloseTo((v.y / HALF + 1) / 2, 6);
+    }
+  });
+
+  /*
+   * Na folha de 32 px a beirada é o contorno escuro: a lateral busca a cor um
+   * pixel para dentro, mas só se a corrida inteira tiver desenho ali.
+   */
+  it('em 32 px a borda pula o contorno, sem abrir buraco em traço fino', () => {
+    const rows = (width: number): string[] =>
+      Array.from({ length: 32 }, () => ('.'.repeat(8) + '#'.repeat(width)).padEnd(32, '.'));
+    const leftU = (width: number): number => build(rows(width)).verts
+      .find((v) => Math.abs(v.x + HALF / 2) < 1e-6 && Math.abs(v.shade - 0.78) < 1e-6)?.u ?? -1;
+    expect(leftU(4)).toBeCloseTo(9.5 / 32, 6);
+    expect(leftU(1)).toBeCloseTo(8.5 / 32, 6);
   });
 
   it('a borda amostra o pixel de dentro, para pegar a cor da peça', () => {
@@ -98,6 +124,23 @@ describe('extrusão do sprite', () => {
     const { verts } = build(SQUARE);
     const shades = new Set(verts.map((v) => v.shade));
     expect(shades.size).toBeGreaterThanOrEqual(3);
+  });
+
+  /*
+   * A mão descarta as costas da casca. Um quad com o sentido trocado vira um
+   * buraco na ferramenta, sem erro nenhum.
+   */
+  it('todo triângulo é anti-horário visto de fora', () => {
+    const { verts } = build(SQUARE);
+    for (let i = 0; i < verts.length; i += 3) {
+      const [a, b, c] = [verts[i], verts[i + 1], verts[i + 2]];
+      const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z;
+      const vx = c.x - a.x, vy = c.y - a.y, vz = c.z - a.z;
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      // O quadrado é convexo e centrado: para fora é para longe da origem.
+      const outward = nx * (a.x + b.x + c.x) + ny * (a.y + b.y + c.y) + nz * (a.z + b.z + c.z);
+      expect(outward, `triângulo ${i / 3}`).toBeGreaterThan(0);
+    }
   });
 
   it('máscara vazia não gera geometria de borda', () => {

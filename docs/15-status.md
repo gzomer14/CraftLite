@@ -9,7 +9,7 @@
 > Os documentos 00 a 14 são **normativos**: descrevem o que o jogo deve ser. Este é **descritivo**:
 > reflete o código de hoje e é atualizado ao fim de cada entrega.
 
-**Última atualização:** 2026-12-24 17:13 UTC — **revisão geral do jogo**. Vinte correções fora de marco (§4),
+**Última atualização:** 2026-12-24 17:13 UTC — **revisão geral do jogo**. São 23 correções fora de marco (§4),
 com regressão em `tests/review.test.ts`, e os achados que ficaram abertos no §5. O M35 segue como o
 último marco implementado; no código vem o M36 e, em aparelhos físicos, o M22.
 Veja os [critérios de aceite no roadmap](14-roadmap.md#estabilização-antes-do-m27).

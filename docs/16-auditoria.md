@@ -17,7 +17,7 @@ e do README — elas não têm grid por arquivo porque o registro não existia a
 **Pedido do usuário** — “Consegue dar uma revisada completa no jogo, em tudo que foi implementado
 [...] encontrar bugs para corrigir, levantar possíveis melhorias”.
 
-**Resultado.** Leitura dos sistemas de jogo, sondas em teste e partidas no Chromium. Vinte bugs
+**Resultado.** Leitura dos sistemas de jogo, sondas em teste e partidas no Chromium. São 23 bugs
 corrigidos (doc 15 §4) e nove achados abertos (doc 15 §5). Render, redstone, vila e rede foram
 vistos por cima, não linha a linha.
 

@@ -191,30 +191,6 @@ export function mountIndexOf(mount: number): number {
   return mount & 3;
 }
 
-/** 26 bits por eixo horizontal e 8 para Y cabem folgado em um double. */
-export function positionKey(x: number, y: number, z: number): number {
-  return ((x & 0x3ffffff) * 0x4000000 + (z & 0x3ffffff)) * 128 + y;
-}
-
-export function yOfKey(key: number): number {
-  return key % 128;
-}
-
-export function xOfKey(key: number): number {
-  const xz = (key - (key % 128)) / 128;
-  return signed26(Math.floor(xz / 0x4000000));
-}
-
-export function zOfKey(key: number): number {
-  const xz = (key - (key % 128)) / 128;
-  return signed26(xz % 0x4000000);
-}
-
-/** Devolve o sinal a um inteiro de 26 bits. */
-function signed26(value: number): number {
-  return value >= 0x2000000 ? value - 0x4000000 : value;
-}
-
 /**
  * O que pistão e placa precisam do circuito: ler o mundo, escrever avisando a
  * luz (o `replace` da classe `Redstone`) e tocar o som.

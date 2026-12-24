@@ -15,6 +15,7 @@
  * andando pelo campo, e tentar dirigi-lo no chão seria pior que não ter.
  */
 
+import { positionKey, xOfKey, yOfKey, zOfKey } from '../core/poskey';
 import { blockIdOf, defOf } from '../data/blocks';
 import {
   FACING_STEP, RAIL_LINKS, railIsSlope, railSlopeDir,
@@ -391,27 +392,4 @@ function dirFromYaw(yaw: number, forward: number): number {
 
 function stateBits(state: number): number {
   return (state >>> 10) & 0x3f;
-}
-
-/** Mesma chave de posição de `world/rails.ts`. */
-function positionKey(x: number, y: number, z: number): number {
-  return ((x & 0x3ffffff) * 0x4000000 + (z & 0x3ffffff)) * 128 + y;
-}
-
-function yOfKey(key: number): number {
-  return key % 128;
-}
-
-function xOfKey(key: number): number {
-  const xz = (key - (key % 128)) / 128;
-  return signed26(Math.floor(xz / 0x4000000));
-}
-
-function zOfKey(key: number): number {
-  const xz = (key - (key % 128)) / 128;
-  return signed26(xz % 0x4000000);
-}
-
-function signed26(value: number): number {
-  return value >= 0x2000000 ? value - 0x4000000 : value;
 }

@@ -15,6 +15,7 @@
  * `redstone.ts`, e pelo mesmo motivo).
  */
 
+import { positionKey, xOfKey, yOfKey, zOfKey } from '../core/poskey';
 import { BLOCKS, blockIdOf, defOf, makeState, stateBitsOf } from '../data/blocks';
 import {
   FACING_STEP, RAIL_ASCEND_EAST, RAIL_CURVE_NE, RAIL_CURVE_NW, RAIL_CURVE_SE, RAIL_CURVE_SW,
@@ -284,26 +285,3 @@ export class Rails {
 
 /** Lados ligados de um trilho — reusado, porque `shapeAt` roda muito. */
 const LINK_SCRATCH: number[] = [0, 0, 0, 0];
-
-/** 26 bits por eixo horizontal e 8 para Y cabem folgado em um double. */
-function positionKey(x: number, y: number, z: number): number {
-  return ((x & 0x3ffffff) * 0x4000000 + (z & 0x3ffffff)) * 128 + y;
-}
-
-function yOfKey(key: number): number {
-  return key % 128;
-}
-
-function xOfKey(key: number): number {
-  const xz = (key - (key % 128)) / 128;
-  return signed26(Math.floor(xz / 0x4000000));
-}
-
-function zOfKey(key: number): number {
-  const xz = (key - (key % 128)) / 128;
-  return signed26(xz % 0x4000000);
-}
-
-function signed26(value: number): number {
-  return value >= 0x2000000 ? value - 0x4000000 : value;
-}

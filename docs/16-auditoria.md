@@ -12,6 +12,28 @@ e do README — elas não têm grid por arquivo porque o registro não existia a
 
 ---
 
+## 2026-12-24 18:12 UTC · Dois bugs achados ao fazer a correnteza
+
+**Pedido do usuário** — o mesmo da sessão seguinte (“Pode seguir com todas as melhorias levantadas no
+documento”); os bugs entram antes da 3ª entrega porque um deles perde itens.
+
+**Resultado.** A chave de posição não cabia num double com X negativo, e a água que cai alagava tudo.
+
+| Ação | Arquivo | O que mudou |
+|---|---|---|
+| `+` | `src/core/poskey.ts` | A chave de posição, uma só, em 53 bits. |
+| `~` | `src/game/tiles.ts`, `src/game/signs.ts`, `src/entity/minecart.ts`, `src/entity/spawnerblocks.ts` | Usam a chave única. |
+| `~` | `src/world/rails.ts`, `src/world/redstone.ts`, `src/world/redstoneplates.ts`, `src/world/redstoneroles.ts` | Idem. |
+| `~` | `src/world/fluids.ts` | Idem; só corre para os lados o fluido que não tem para onde descer. |
+| `+` | `tests/poskey.test.ts` | 3 casos. |
+| `~` | `tests/fluids.test.ts` | Torre, secagem e vala ao lado do mar. |
+| `~` | `README.md`, `docs/15-status.md`, `docs/16-auditoria.md` | Métricas, correções e esta sessão. |
+
+**Verificação.** 2.682 testes em 141 arquivos, lint, build e orçamento (322,5 KB em português, 336,0 KB
+em inglês). Os testes novos ficam vermelhos com a chave e com a regra antigas.
+
+---
+
 ## 2026-12-24 17:56 UTC · Melhorias do relatório, 2 de 4: o que estava pela metade
 
 **Pedido do usuário** — “Pode seguir com todas as melhorias levantadas no documento, gostei delas”.

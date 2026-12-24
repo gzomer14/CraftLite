@@ -11,6 +11,7 @@
  * avisa é `session.ts`, no mesmo lugar em que o baú derrama o conteúdo.
  */
 
+import { positionKey } from '../core/poskey';
 import { toFontText } from '../data/font';
 
 /** Quantas linhas uma placa escreve, e quantos caracteres cabem em cada uma. */
@@ -178,9 +179,4 @@ export class SignStore {
   restore(record: SignRecord): void {
     this.set(record.x, record.y, record.z, record.lines);
   }
-}
-
-/** Mesma chave dos contêineres de `session.ts`: 26 bits por eixo e 7 para Y. */
-function positionKey(x: number, y: number, z: number): number {
-  return ((x & 0x3ffffff) * 0x4000000 + (z & 0x3ffffff)) * 128 + y;
 }

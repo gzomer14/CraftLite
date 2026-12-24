@@ -26,6 +26,7 @@
  * circuito patológico custe um frame ruim e não um travamento.
  */
 
+import { positionKey, xOfKey, yOfKey, zOfKey } from '../core/poskey';
 import { AIR, blockIdOf, makeState, stateBitsOf } from '../data/blocks';
 import { WORLD_HEIGHT } from './chunk';
 import type { World } from './world';
@@ -39,8 +40,7 @@ import {
   KIND_DISPENSER, KIND_DOOR, KIND_HOPPER, KIND_LAMP, KIND_LEVER, KIND_NONE, KIND_OBSERVER,
   KIND_PISTON, KIND_RAIL, KIND_REPEATER, KIND_TORCH, KIND_WIRE, MAX_POWER,
   MAX_UPDATES_PER_TICK,
-  RAIL_POWERED_BIT, ROLES, TORCH_DELAY, opposite, positionKey, reachesFar, xOfKey, yOfKey,
-  zOfKey, type CircuitWriter,
+  RAIL_POWERED_BIT, ROLES, TORCH_DELAY, opposite, reachesFar, type CircuitWriter,
 } from './redstoneroles';
 import {
   emitted, powerAt, poweredAt, strongInto, weakInto, wirePowerAt,

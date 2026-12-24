@@ -7,6 +7,7 @@
  * não vão para o save: nascem do marco da estrutura quando o chunk entra.
  */
 
+import { positionKey } from '../core/poskey';
 import { MOB_BY_NAME } from '../data/mobs';
 import { hash3 } from '../core/rng';
 import type { MobStore } from './mobstore';
@@ -96,8 +97,4 @@ export class SpawnerBlocks {
     }
     return count;
   }
-}
-
-function positionKey(x: number, y: number, z: number): number {
-  return ((x & 0x3ffffff) * 0x4000000 + (z & 0x3ffffff)) * 128 + y;
 }

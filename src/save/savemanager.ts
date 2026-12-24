@@ -358,6 +358,15 @@ export class SaveManager {
     return stored ?? [];
   }
 
+  /** Bichos do jogador na dimensão atual (`game/herdsave.ts`). Mesma regra de chave. */
+  async saveMobs(mobs: readonly unknown[]): Promise<void> {
+    await this.db.put(STORE_SETTINGS, mobs, `${this.chunkStoreId}.mobs`);
+  }
+
+  async loadMobs<T>(): Promise<T[]> {
+    return (await this.db.get<T[]>(STORE_SETTINGS, `${this.chunkStoreId}.mobs`)) ?? [];
+  }
+
   /**
    * Itens no chão da dimensão atual (M10), achatados por `ItemEntities`.
    * Mesma regra de chave dos veículos: o monte da morte no Nether não aparece

@@ -203,7 +203,7 @@ describe('legibilidade das texturas', () => {
     // passava na régua de 22 e ainda assim se confundia no slot, porque os dois
     // eram cubos de tábua clara: a diferença era de detalhe fino, que 16 px
     // não carregam. Agora é de **valor** — baú escuro, bancada clara.
-    ['block/chest_side', 'block/crafting_table_top'],
+    ['block/chest_front', 'block/crafting_table_top'],
     ['block/chest_top', 'block/crafting_table_top'],
     // Abóbora e melancia eram literalmente `block/oak_planks`.
     ['block/oak_planks', 'block/pumpkin_side'],
@@ -211,23 +211,23 @@ describe('legibilidade das texturas', () => {
     ['block/oak_planks', 'block/acacia_planks'],
     ['block/oak_log_side', 'block/acacia_log_side'],
     // A fornalha "parecia um bloco normal de pedra": a boca é o que a separa.
-    ['block/cobblestone', 'block/furnace_side'],
-    ['block/stone', 'block/furnace_side'],
+    ['block/cobblestone', 'block/furnace_front'],
+    ['block/stone', 'block/furnace_front'],
     // Quatro plantas que apontavam a mesma textura.
     ['block/tall_grass', 'block/oak_sapling'],
     ['block/tall_grass', 'block/fern'],
     ['block/tall_grass', 'block/sugar_cane'],
     ['block/tall_grass', 'block/dead_bush'],
     ['block/oak_leaves', 'block/oak_sapling'],
-    ['block/oak_planks', 'block/chest_side'],
+    ['block/oak_planks', 'block/chest_front'],
     ['block/oak_planks', 'block/chest_top'],
     ['block/oak_planks', 'block/crafting_table_side'],
     ['block/oak_planks', 'block/crafting_table_top'],
     ['block/oak_planks', 'block/bookshelf'],
     ['block/oak_planks', 'block/oak_door'],
     ['block/oak_planks', 'block/tnt_side'],
-    ['block/chest_side', 'block/crafting_table_side'],
-    ['block/cobblestone', 'block/furnace_side'],
+    ['block/chest_front', 'block/crafting_table_side'],
+    ['block/cobblestone', 'block/furnace_front'],
     // Desde o M13 a cor da lã e da cama é tint (`data/tints.ts`, testado lá,
     // inclusive a cabeceira: em cinza ela só se distingue depois de tingida).
     // Os quatro quadros (M8): eram **um** desenho só, repetido em toda parede.
@@ -272,12 +272,12 @@ describe('legibilidade das texturas', () => {
   };
 
   it('a fornalha acesa se vê de longe: a boca muda, e muito', () => {
-    expect(regionDistance('block/furnace_side', 'block/furnace_lit', 3, 7, 10, 6))
+    expect(regionDistance('block/furnace_front', 'block/furnace_lit', 3, 7, 10, 6))
       .toBeGreaterThan(60);
   });
 
   it('baú e bancada se separam de longe, não só no detalhe', () => {
-    expect(distance('block/chest_side', 'block/crafting_table_side')).toBeGreaterThan(44);
+    expect(distance('block/chest_front', 'block/crafting_table_side')).toBeGreaterThan(44);
   });
 
   for (const [a, b] of pairs) {

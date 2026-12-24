@@ -26,6 +26,8 @@
  *      varint  número de chunks
  *        por chunk: i32 cx, i32 cz, varint tamanho + bytes (já comprimidos)
  *  miniatura (v2+): varint tamanho + bytes do PNG (0 = sem miniatura)
+ *  itens no chão e mapa (v3+)
+ *  bichos (v4+): varint tamanho + JSON por dimensão
  * ```
  *
  * Este módulo é **puro** no que dá: `packArchive` e `unpackArchive` só mexem em
@@ -49,7 +51,7 @@ export const MAGIC = 'CRAFTLITE';
  * No fim de propósito: um leitor de v1 encontra tudo que conhece na mesma
  * ordem e nos mesmos offsets, e o campo novo é lido só quando a versão pede.
  */
-export const ARCHIVE_VERSION = 3;
+export const ARCHIVE_VERSION = 4;
 /** Primeira versão com miniatura. */
 const VERSION_WITH_THUMBNAIL = 2;
 /**
@@ -57,6 +59,8 @@ const VERSION_WITH_THUMBNAIL = 2;
  * miniatura, pela mesma razão dela: o leitor de v2 acha tudo no lugar.
  */
 const VERSION_WITH_JOURNAL = 3;
+/** Primeira versão com os bichos do jogador (2026-12-24), no fim como as outras. */
+const VERSION_WITH_MOBS = 4;
 /** Extensão sugerida ao jogador. */
 export const ARCHIVE_EXTENSION = '.clw';
 
@@ -85,12 +89,19 @@ export interface WorldArchive {
   items?: ArchiveItems[];
   /** Regiões do mapa explorado, comprimidas por `encodeRegion` (v3+). */
   map?: ArchiveMapRegion[];
+  /** Bichos do jogador por dimensão (`game/herdsave.ts`, v4+). */
+  mobs?: ArchiveMobs[];
 }
 
 export interface ArchiveItems {
   dimension: number;
   /** Números por item e, no fim, os nomes da bigorna (M15). */
   items: (number | string)[];
+}
+
+export interface ArchiveMobs {
+  dimension: number;
+  mobs: unknown[];
 }
 
 export interface ArchiveMapRegion {
@@ -141,6 +152,7 @@ export function packArchive(archive: WorldArchive): Uint8Array {
     writer.varint(region.data.length);
     writer.bytes(region.data);
   }
+  writeJson(writer, archive.mobs ?? []);
   return writer.finish();
 }
 
@@ -218,6 +230,12 @@ function readArchive(data: Uint8Array): WorldArchive {
     regions.push({ rx, rz, data: reader.bytes(length).slice() });
   }
   archive.map = regions;
+
+  if (version < VERSION_WITH_MOBS) return archive;
+  archive.mobs = readJson<ArchiveMobs[]>(reader);
+  if (!Array.isArray(archive.mobs) || archive.mobs.some((herd) =>
+    !Number.isInteger(herd.dimension) || herd.dimension < 0 || herd.dimension >= DIMENSION_COUNT
+    || !Array.isArray(herd.mobs))) throw new ArchiveError(t('archive.corrupt'));
   return archive;
 }
 
@@ -255,10 +273,13 @@ export async function exportWorld(db: SaveDatabase, worldId: string): Promise<Ui
 
   const dimensions: ArchiveDimension[] = [];
   const items: ArchiveItems[] = [];
+  const mobs: ArchiveMobs[] = [];
   for (let dimension = 0; dimension < DIMENSION_COUNT; dimension++) {
     const id = dimensionIdFor(worldId, dimension);
     const floor = (await db.get<(number | string)[]>(STORE_SETTINGS, `${id}.items`)) ?? [];
     if (floor.length > 0) items.push({ dimension, items: floor });
+    const herd = (await db.get<unknown[]>(STORE_SETTINGS, `${id}.mobs`)) ?? [];
+    if (herd.length > 0) mobs.push({ dimension, mobs: herd });
     const chunks = await db.allChunks(id);
     const tiles = (await db.get<unknown[]>(STORE_SETTINGS, `${id}.tiles`)) ?? [];
     const vehicles = (await db.get<unknown[]>(STORE_SETTINGS, `${id}.vehicles`)) ?? [];
@@ -276,7 +297,7 @@ export async function exportWorld(db: SaveDatabase, worldId: string): Promise<Ui
 
   const thumbnail = await db.loadThumbnail(worldId);
   return packArchive({
-    version: ARCHIVE_VERSION, meta, players, dimensions, items, map,
+    version: ARCHIVE_VERSION, meta, players, dimensions, items, map, mobs,
     ...(thumbnail !== undefined ? { thumbnail } : {}),
   });
 }
@@ -314,6 +335,9 @@ function* recordsFor(archive: WorldArchive, meta: WorldMeta): Generator<WorldRec
   }
   for (const floor of archive.items ?? []) {
     yield [STORE_SETTINGS, floor.items, `${dimensionIdFor(meta.id, floor.dimension)}.items`];
+  }
+  for (const herd of archive.mobs ?? []) {
+    yield [STORE_SETTINGS, herd.mobs, `${dimensionIdFor(meta.id, herd.dimension)}.mobs`];
   }
   if (archive.map !== undefined && archive.map.length > 0) {
     const index: number[] = [];

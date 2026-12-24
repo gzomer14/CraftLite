@@ -14,8 +14,10 @@ import { ItemUser } from './itemuser';
 import { PlayerCombat } from './playercombat';
 import { Trading } from './trading';
 import { Travel } from './travel';
+import { Vehicles } from './vehicles';
 import { Villages } from './village';
 import { Workbench } from './workbench';
+import type { Minecarts } from '../entity/minecart';
 import type { Session, SessionEvents } from './session';
 
 export function buildTravel(s: Session, events: SessionEvents): Travel {
@@ -35,6 +37,14 @@ export function buildTravel(s: Session, events: SessionEvents): Travel {
       ? [s.spawnX, s.spawnY, s.spawnZ]
       : [s.worldSpawnX, -1, s.worldSpawnZ]),
     blockChanged: (x, y, z, previous, state) => { s.lighting.onBlockChanged(x, y, z, previous, state); },
+  });
+}
+
+export function buildVehicles(s: Session, events: SessionEvents, carts: Minecarts): Vehicles {
+  return new Vehicles(s.player, carts, {
+    mounted: (kind) => { s.achievements.event(kind); },
+    drop: (stack, x, y, z) => { s.items.spawn(x, y, z, stack); },
+    sound: (name, x, y, z) => { events.onSound?.(name, x, y, z); },
   });
 }
 

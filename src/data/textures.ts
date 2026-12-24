@@ -437,10 +437,9 @@ export const TEXTURES: Record<string, TexRecipe> = {
    * parece um bloco normal de pedra tanto no chão quanto no inventário"*.
    *
    * O que identifica uma fornalha é a **boca**: um buraco escuro com grelha na
-   * metade de baixo. Ela aparece nos quatro lados, e não só na frente como no
-   * gênero — o formato de vértice não guarda rotação de textura (doc 01 §5.1),
-   * então "frente" não é representável. Quatro bocas lêem como fornalha; uma
-   * pedra lisa não lê como nada.
+   * metade de baixo. Ela já apareceu nos quatro lados; desde a revisão de
+   * 2026-12-24 é a face `front`, virada para quem coloca, e os outros três
+   * lados são a mesma pedra emoldurada, sem o buraco.
    */
   'block/furnace_side': {
     inherit: 'block/cobblestone',
@@ -450,6 +449,12 @@ export const TEXTURES: Record<string, TexRecipe> = {
       border(IRON_DARK, 2),
       rect(2, 2, 12, 1, [150, 150, 158], 0.7),
       rect(2, 13, 12, 1, [52, 52, 58], 0.8),
+      dither(0.04),
+    ],
+  },
+  'block/furnace_front': {
+    inherit: 'block/furnace_side',
+    ops: [
       // Boca: o buraco escuro que faz a peça ser reconhecida.
       rect(3, 7, 10, 6, [30, 26, 26]),
       outline(3, 7, 10, 6, IRON_DARK),
@@ -482,7 +487,7 @@ export const TEXTURES: Record<string, TexRecipe> = {
    * inteira acesa, e não uma fagulha.
    */
   'block/furnace_lit': {
-    inherit: 'block/furnace_side',
+    inherit: 'block/furnace_front',
     ops: [
       // A boca **inteira** cheia de brasa: é o contraste com a apagada que
       // avisa, de longe e de relance, que a fundição está andando.
@@ -495,20 +500,6 @@ export const TEXTURES: Record<string, TexRecipe> = {
       rect(8, 8, 1, 5, [138, 56, 20]),
       rect(11, 8, 1, 5, [138, 56, 20]),
       dither(0.04),
-    ],
-  },
-  'block/furnace_front': {
-    inherit: 'block/cobblestone',
-    ops: [
-      (c) => {
-        // Boca escura no terço inferior.
-        for (let y = 8; y < 14; y++) {
-          for (let x = 3; x < 13; x++) {
-            const o = (y * 16 + x) << 2;
-            c.data[o] = 32; c.data[o + 1] = 30; c.data[o + 2] = 30;
-          }
-        }
-      },
     ],
   },
   // Baú: madeira escura, tampa separada por uma faixa de ferro, fechadura no
@@ -532,7 +523,13 @@ export const TEXTURES: Record<string, TexRecipe> = {
       rect(1, 1, 14, 4, [134, 106, 58], 0.55),
       rect(0, 5, 16, 2, IRON_DARK),
       rect(0, 5, 16, 1, IRON_LIGHT, 0.5),
-      // Fechadura.
+      dither(0.05),
+    ],
+  },
+  // A frente: o mesmo lado com a fechadura, virada para quem coloca.
+  'block/chest_front': {
+    inherit: 'block/chest_side',
+    ops: [
       rect(6, 4, 4, 5, IRON_DARK),
       rect(7, 6, 2, 2, [32, 28, 24]),
       dither(0.05),

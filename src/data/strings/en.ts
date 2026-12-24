@@ -450,6 +450,7 @@ export const EN: Readonly<Record<StringKey, string>> = {
   'msg.not_tamed': 'Not this time',
   'msg.no_trade': 'The villager does not want to trade with you',
   // src/game/sleep.ts
+  'msg.no_bed': 'Your bed is missing or blocked: back to the start',
   'msg.sleep_night': 'You can only sleep at night',
   'msg.sleep_dimension': 'You can\'t sleep here',
   'msg.sleep_monsters': 'There are monsters nearby',

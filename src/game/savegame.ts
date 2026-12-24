@@ -10,7 +10,8 @@
  * (gravar → recarregar → conferir) roda em teste, com um banco falso.
  *
  * O que **não** é salvo: nada que possa ser recalculado. Chunk nunca tocado
- * volta da seed, luz é recomputada ao carregar, e mob não persiste (doc 11 §2).
+ * volta da seed, luz é recomputada ao carregar, e mob selvagem não persiste (doc
+ * 11 §2). O bicho em que o jogador mexeu, sim: ver `herdsave.ts`.
  * Item no chão persiste desde o M10: é o inventário da morte que o jogador
  * ainda vai buscar, e não se recalcula.
  */
@@ -20,6 +21,7 @@ import { computeChunkLight } from '../world/gen/terrain';
 import { Container, Furnace, type ContainerKind } from './container';
 import { BrewingStand } from './brewing';
 import { Campfire } from './campfire';
+import { restoreMobs, snapshotMobs, type MobRecord } from './herdsave';
 import type { SignRecord } from './signs';
 import { TICKS_PER_DAY } from './daynight';
 import { AUTOSAVE_TICKS, isQuotaError, type SaveManager } from '../save/savemanager';
@@ -66,6 +68,8 @@ interface DimensionState {
   tiles: TileRecord[];
   vehicles: readonly VehicleRecord[];
   items: readonly (number | string)[];
+  /** Os bichos do jogador (`herdsave.ts`). */
+  mobs: readonly MobRecord[];
 }
 
 export interface SaveGameOptions {
@@ -201,6 +205,7 @@ export class SaveGame {
       tiles: this.tileRecords(),
       vehicles: this.session.vehicles.snapshot(),
       items: this.session.items.snapshot(),
+      mobs: snapshotMobs(this.session.mobs.store),
     };
   }
 
@@ -208,21 +213,23 @@ export class SaveGame {
     await this.manager.saveTiles(state.tiles);
     await this.manager.saveVehicles(state.vehicles);
     await this.manager.saveItems(state.items);
+    await this.manager.saveMobs(state.mobs);
   }
 
   /** Ler tudo antes de instalar o primeiro baú permite repetir sem duplicar. */
   private async readDimension(): Promise<DimensionState> {
-    const [tiles, vehicles, items] = await Promise.all([
+    const [tiles, vehicles, items, mobs] = await Promise.all([
       this.manager.loadTiles<TileRecord>(), this.manager.loadVehicles<VehicleRecord>(),
-      this.manager.loadItems(),
+      this.manager.loadItems(), this.manager.loadMobs<MobRecord>(),
     ]);
-    return { tiles, vehicles, items };
+    return { tiles, vehicles, items, mobs };
   }
 
   private applyDimension(state: DimensionState): void {
     for (const record of state.tiles) this.restoreTile(record);
     this.session.vehicles.restore(state.vehicles);
     this.session.items.restore(state.items);
+    restoreMobs(this.session.mobs.store, state.mobs);
   }
 
   /** Só a ausência de um registro autoriza gerar da seed. */

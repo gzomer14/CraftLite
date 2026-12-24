@@ -9,6 +9,8 @@
 import { defOf } from '../data/blocks';
 import { DIM_OVERWORLD } from '../data/dimensions';
 import { SEA_LEVEL, WORLD_HEIGHT } from '../world/chunk';
+import { isBedAt } from '../world/multiblock';
+import { t } from '../core/i18n';
 import type { World } from '../world/world';
 import type { Player } from '../entity/player';
 import type { Session } from './session';
@@ -61,6 +63,36 @@ export function freeStandY(world: World, x: number, y: number, z: number): numbe
   return feet;
 }
 
+/** Células em volta da cama onde dá para ficar de pé: a própria, depois os lados. */
+const BESIDE_BED: readonly (readonly [number, number])[] = [
+  [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1],
+];
+
+/** true se pés e cabeça cabem com os pés em `(x, y, z)`. */
+function fits(world: World, x: number, y: number, z: number): boolean {
+  return !defOf(world.getBlock(x, y, z)).solid && !defOf(world.getBlock(x, y + 1, z)).solid;
+}
+
+/**
+ * Põe o jogador na cama dele: em cima, ou ao lado se o teto baixou. Devolve
+ * false — sem mexer nele — se a cama sumiu ou foi emparedada.
+ */
+function standAtBed(session: Session): boolean {
+  const { player, world, spawnX: x, spawnY, spawnZ: z } = session;
+  if (!isBedAt(world, x, spawnY - 1, z)) return false;
+  if (fits(world, x, spawnY, z)) {
+    player.setPosition(x + 0.5, spawnY, z + 0.5);
+    return true;
+  }
+  for (const [dx, dz] of BESIDE_BED) {
+    if (!fits(world, x + dx, spawnY - 1, z + dz)) continue;
+    if (!defOf(world.getBlock(x + dx, spawnY - 2, z + dz)).solid) continue;
+    player.setPosition(x + dx + 0.5, spawnY - 1, z + dz + 0.5);
+    return true;
+  }
+  return false;
+}
+
 /**
  * Renasce no ponto da cama, se houver, senão no spawn do mundo.
  * `spawnX`/`spawnZ` são o spawn do mundo, não o do jogador. Saiu da `Session`
@@ -69,10 +101,17 @@ export function freeStandY(world: World, x: number, y: number, z: number): numbe
  * Devolve true se a posição é exata (a cama). Sem cama, a altura é só um
  * palpite enquanto a coluna não chegou: quem chama segura a física e deixa
  * `trySpawn` assentar o jogador no topo da coluna quando ela carregar.
+ *
+ * Até a revisão de 2026-12-24 ninguém conferia se a cama **ainda estava lá**:
+ * quem a tirou do lugar renascia no ar, e quem ergueu uma parede em cima dela
+ * renascia dentro da pedra. Cama longe não dá para conferir na hora, porque a
+ * coluna dela não está no mundo: `session.bedUnchecked` fica ligado e
+ * `settleAtBed` confere quando ela chegar.
  */
 export function respawnPlayer(session: Session, spawnX: number, spawnZ: number): boolean {
-  const { player, world } = session;
+  const { player } = session;
   session.survival.respawn();
+  player.fallDistance = 0;
   /*
    * Morrer fora da superfície devolve o jogador **à superfície**, não ao
    * ponto de renascimento com o Nether ainda carregado: a cama fica do outro
@@ -80,13 +119,33 @@ export function respawnPlayer(session: Session, spawnX: number, spawnZ: number):
    * lava. A troca de dimensão é a mesma do portal, sem portal.
    */
   session.enterDimension(DIM_OVERWORLD);
-  const useBed = session.spawnY >= 0;
-  const x = useBed ? session.spawnX : spawnX;
-  const z = useBed ? session.spawnZ : spawnZ;
-  const chunk = world.getChunk(x >> 4, z >> 4);
-  const height = chunk?.heightMap[((z & 15) << 4) | (x & 15)] ?? 70;
-  const y = useBed ? session.spawnY : freeStandY(world, x, Math.min(height + 1, WORLD_HEIGHT - 2), z);
+  session.bedUnchecked = session.spawnY >= 0;
+  if (session.bedUnchecked) {
+    player.setPosition(session.spawnX + 0.5, session.spawnY, session.spawnZ + 0.5);
+    return settleAtBed(session, spawnX, spawnZ);
+  }
+  toWorldSpawn(session, spawnX, spawnZ);
+  return false;
+}
+
+/**
+ * Confere a cama de quem renasceu, quando a coluna dela estiver no mundo.
+ * Devolve o `restored` de `trySpawn`: true enquanto a posição da cama vale,
+ * false se o jogador foi mandado para o spawn do mundo.
+ */
+export function settleAtBed(session: Session, spawnX: number, spawnZ: number): boolean {
+  if (!session.world.isLoaded(session.spawnX, session.spawnZ)) return true;
+  session.bedUnchecked = false;
+  if (standAtBed(session)) return true;
+  session.spawnY = -1;
+  session.events.onMessage?.(t('msg.no_bed'));
+  toWorldSpawn(session, spawnX, spawnZ);
+  return false;
+}
+
+function toWorldSpawn(session: Session, x: number, z: number): void {
+  const { player, world } = session;
+  const height = world.getChunk(x >> 4, z >> 4)?.heightMap[((z & 15) << 4) | (x & 15)] ?? 70;
+  const y = freeStandY(world, x, Math.min(height + 1, WORLD_HEIGHT - 2), z);
   player.setPosition(x + 0.5, Math.min(y, WORLD_HEIGHT - 2), z + 0.5);
-  player.fallDistance = 0;
-  return useBed;
 }

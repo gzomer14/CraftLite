@@ -17,6 +17,18 @@ export const BREED_COOLDOWN = 3000;
 /** Quanto cada item de comida apressa o crescimento do filhote. */
 const FEED_GROWTH = 600;
 
+/**
+ * Bicho atraído com comida é do jogador: fica no mundo e no save, como o
+ * domado. Só até metade do pool — passear com trigo na mão por uma planície
+ * cheia não pode tirar a vaga dos hostis e das aldeias.
+ */
+export function keepLured(s: MobStore, i: number): void {
+  if (s.hasFlag(i, FLAG_PERSISTENT)) return;
+  let kept = 0;
+  for (let k = 0; k < s.active; k++) if (s.hasFlag(k, FLAG_PERSISTENT)) kept++;
+  if (kept < s.capacity / 2) s.setFlag(i, FLAG_PERSISTENT, true);
+}
+
 /** O que o cuidado precisa da gerência de mobs. */
 export interface CareHost {
   readonly store: MobStore;

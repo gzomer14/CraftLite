@@ -76,6 +76,8 @@ export interface MobTraits {
   callsForHelp?: boolean;
   /** Teleporta ao levar dano (enderman). */
   teleportsOnDamage?: boolean;
+  /** Fica hostil quando o jogador encara a cabeça dele (`entity/stare.ts`). */
+  angryWhenStared?: boolean;
   /** Divide-se em dois menores ao morrer (slime). */
   splitsOnDeath?: boolean;
   /** Item que faz o mob seguir o jogador (goal `followItem`). */
@@ -340,7 +342,10 @@ const SPECS: MobSpec[] = [
     drops: [{ item: 'ender_pearl', count: [0, 1] }],
     goals: HOSTILE_GOALS, model: 'enderman', skin: 'enderman', sound: 'enderman',
     despawnable: true,
-    traits: { neutralUntilProvoked: true, teleportsOnDamage: true, carriesBlocks: true },
+    traits: {
+      neutralUntilProvoked: true, teleportsOnDamage: true, carriesBlocks: true,
+      angryWhenStared: true,
+    },
   },
   {
     id: 7, name: 'spider', display: 'Aranha', category: 'hostile',

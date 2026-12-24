@@ -73,12 +73,14 @@ export function woolItemOf(color: number): number {
 
 /** Variante inicial de um bicho que nasce do mundo (não de reprodução). */
 export function spawnVariant(def: MobDef, random: () => number): number {
-  return def.traits.woolly === true ? rollSheepColor(random()) : 0;
+  if (def.traits.woolly === true) return rollSheepColor(random());
+  return def.traits.coats === undefined ? 0 : Math.floor(random() * def.traits.coats);
 }
 
-/** O filhote herda a cor, não a tosquia. */
+/** O filhote herda a cor, não a tosquia nem a sela. */
 export function babyVariant(def: MobDef, parent: number): number {
-  return def.traits.woolly === true ? parent & COLOR_MASK : parent;
+  if (def.traits.woolly === true) return parent & COLOR_MASK;
+  return def.traits.coats === undefined ? parent : parent % def.traits.coats;
 }
 
 /**
@@ -109,6 +111,11 @@ export function deathDrops(
   if (def.traits.woolly === true && !isSheared(store.variant[i]) && !store.isBaby(i)) {
     const wool = woolItemOf(woolColorOf(store.variant[i]));
     if (wool >= 0) events.onDrop(wool, 1, x, y, z);
+  }
+  // Bicho de montaria com variante além das pelagens está selado (M27).
+  if (def.traits.mount !== undefined && store.variant[i] >= (def.traits.coats ?? 1)) {
+    const saddle = ITEM_BY_NAME.get('saddle');
+    if (saddle !== undefined) events.onDrop(saddle.id, 1, x, y, z);
   }
   const carried = store.carried[i];
   if (carried !== 0) {

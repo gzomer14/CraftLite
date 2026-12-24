@@ -87,6 +87,13 @@ function quadLegs(y: number, length: number, spreadX: number, spreadZ: number): 
   ];
 }
 
+/** Pernas 2×2 de bicho pequeno (gato, coelho): as mesmas fases de `quadLegs`. */
+function smallLegs(length: number, spreadX: number, spreadZ: number): PartDef[] {
+  return quadLegs(length, length, spreadX, spreadZ).map((leg) => ({
+    ...leg, box: [-1, -length, -1, 2, length, 2] as const,
+  }));
+}
+
 /** Pernas de aranha: 4 de cada lado, em duas fases cruzadas (doc 07 §5). */
 function spiderLegs(): PartDef[] {
   const out: PartDef[] = [];
@@ -170,6 +177,60 @@ export const MODELS: Record<string, ModelDef> = {
       { name: 'snout', pivot: [0, 10, 12], box: [-1.5, -1.5, 0, 3, 3, 3], uv: [24, 0], anim: 'head' },
       { name: 'tail', pivot: [0, 13, -7], box: [-1, -1, -6, 2, 2, 6], uv: [40, 0], anim: 'swing', axis: 1, amp: 0.4 },
       ...quadLegs(8, 8, 2.5, 5),
+    ],
+  },
+
+  /**
+   * Cavalo (M27). O pescoço é inclinado e fica parado: só a cabeça segue o
+   * olhar. A crina é uma lâmina atrás do pescoço, na mesma inclinação.
+   */
+  horse: {
+    skinSize: 64, height: 30,
+    parts: [
+      { name: 'body', pivot: [0, 11, 0], box: [-5, 0, -11, 10, 10, 22], uv: [0, 32] },
+      { name: 'neck', pivot: [0, 15, 8], box: [-2, 0, -4, 4, 14, 7], uv: [30, 0], rot: [0.75, 0, 0] },
+      { name: 'mane', pivot: [0, 15, 8], box: [-1, 3, -6, 2, 13, 2], uv: [52, 0], rot: [0.75, 0, 0] },
+      { name: 'head', pivot: [0, 24, 16], box: [-2.5, -2, -3, 5, 5, 6], uv: [0, 0], anim: 'head' },
+      { name: 'snout', pivot: [0, 24, 16], box: [-2, -2, 3, 4, 4, 5], uv: [0, 11], anim: 'head' },
+      { name: 'earRight', pivot: [0, 24, 16], box: [-2, 3, -2, 1, 2, 1], uv: [20, 11], anim: 'head' },
+      { name: 'earLeft', pivot: [0, 24, 16], box: [1, 3, -2, 1, 2, 1], uv: [20, 11], mirror: true, anim: 'head' },
+      { name: 'tail', pivot: [0, 20, -11], box: [-1.5, -12, -1, 3, 12, 2], uv: [52, 16], anim: 'swing', axis: 0, amp: 0.3, rot: [0.25, 0, 0] },
+      ...quadLegs(11, 11, 3, 8),
+    ],
+  },
+
+  cat: {
+    skinSize: 64, height: 11,
+    parts: [
+      { name: 'body', pivot: [0, 5, 0], box: [-2, 0, -6, 4, 4, 11], uv: [0, 32] },
+      { name: 'head', pivot: [0, 8, 5], box: [-2.5, -2, 0, 5, 4, 4], uv: [0, 0], anim: 'head' },
+      { name: 'snout', pivot: [0, 8, 5], box: [-1.5, -2, 4, 3, 2, 1], uv: [20, 0], anim: 'head' },
+      { name: 'earRight', pivot: [0, 8, 5], box: [-2.5, 2, 1, 1, 1, 2], uv: [30, 0], anim: 'head' },
+      { name: 'earLeft', pivot: [0, 8, 5], box: [1.5, 2, 1, 1, 1, 2], uv: [30, 0], mirror: true, anim: 'head' },
+      { name: 'tail', pivot: [0, 8, -6], box: [-0.5, -0.5, -8, 1, 1, 8], uv: [40, 0], anim: 'swing', axis: 1, amp: 0.5, rot: [0.6, 0, 0] },
+      ...smallLegs(5, 1.2, 3.5),
+    ],
+  },
+
+  rabbit: {
+    skinSize: 64, height: 9,
+    parts: [
+      { name: 'body', pivot: [0, 2, 0], box: [-2, 0, -3, 4, 4, 6], uv: [0, 32] },
+      { name: 'head', pivot: [0, 5, 2], box: [-1.5, -1, 0, 3, 3, 4], uv: [0, 0], anim: 'head' },
+      { name: 'earRight', pivot: [0, 5, 2], box: [-1.5, 2, 0, 1, 3, 1], uv: [16, 0], anim: 'head' },
+      { name: 'earLeft', pivot: [0, 5, 2], box: [0.5, 2, 0, 1, 3, 1], uv: [16, 0], mirror: true, anim: 'head' },
+      { name: 'tail', pivot: [0, 4, -3], box: [-1, -1, -1.5, 2, 2, 2], uv: [24, 0] },
+      ...smallLegs(2, 1.2, 2),
+    ],
+  },
+
+  /** Bacalhau e salmão (M27): corpo chato e o rabo batendo. */
+  fish: {
+    skinSize: 64, height: 5,
+    parts: [
+      { name: 'body', pivot: [0, 0.5, 0], box: [-1, 0, -3, 2, 4, 8], uv: [0, 0] },
+      { name: 'tail', pivot: [0, 2.5, -3], box: [-0.5, -2, -4, 1, 4, 4], uv: [20, 0], anim: 'flap', axis: 1, amp: 0.5 },
+      { name: 'fin', pivot: [0, 4.5, 0], box: [-0.5, 0, -1, 1, 1, 3], uv: [32, 0] },
     ],
   },
 

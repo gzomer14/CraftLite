@@ -997,11 +997,12 @@ bundle (305,7 de 350).
 
 ---
 
-## M27 — Bichos ⬜
+## M27 — Bichos 🚧
 
-- [ ] **Cavalo** com sela, montaria pelo sistema de veículos (`game/vehicles.ts`), domado
-      montando várias vezes; no toque, o joystick conduz.
-- [ ] **Gato** (domado com peixe; o creeper foge dele), **coelho** e **peixes vivos** (bacalhau e
+- [x] **Cavalo** com sela, montaria pelo sistema de veículos (`game/vehicles.ts`), domado
+      montando várias vezes; no toque, o joystick conduz (2026-12-24, `game/steed.ts`; a sela se
+      fabrica com três couros e um ferro).
+- [x] **Gato** (domado com peixe; o creeper foge dele), **coelho** e **peixes vivos** (bacalhau e
       salmão nadando; a pesca do M14 já tem o item).
 - [ ] **Guia** (laço) e **etiqueta de nome**, que impede o bicho de sumir.
 

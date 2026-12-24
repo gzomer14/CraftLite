@@ -198,6 +198,8 @@ export function wireProjectiles(s: Session, events: SessionEvents): void {
     }
     const store = s.mobs.store;
     for (let i = 0; i < store.active; i++) {
+      // Atirar para baixo montado não fere o próprio cavalo.
+      if (fromPlayer && i === store.ridden) continue;
       const width = store.width(i) / 2 + 0.1;
       if (Math.abs(x - store.x[i]) > width || Math.abs(z - store.z[i]) > width) continue;
       if (y < store.y[i] || y > store.y[i] + store.height(i)) continue;

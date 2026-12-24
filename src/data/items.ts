@@ -646,6 +646,24 @@ register({
   maxStack: 64,
 });
 
+// --- apêndice do M27: sela, coelho e salmão, no fim da fila de ids -----------
+for (const item of [
+  { name: 'saddle', display: 'Sela', maxStack: 1 },
+  { name: 'rabbit', display: 'Coelho Cru', food: { hunger: 3, saturation: 1.8, eatTicks: 32 } },
+  { name: 'cooked_rabbit', display: 'Coelho Assado', food: { hunger: 5, saturation: 6, eatTicks: 32 } },
+  { name: 'salmon', display: 'Salmão Cru', food: { hunger: 2, saturation: 0.4, eatTicks: 32 } },
+  { name: 'cooked_salmon', display: 'Salmão Assado', food: { hunger: 6, saturation: 9.6, eatTicks: 32 } },
+] satisfies AppendixItem[]) {
+  register({
+    id: nextId++,
+    name: item.name,
+    display: item.display,
+    tex: `item/${item.name}`,
+    maxStack: item.maxStack ?? 64,
+    ...(item.food !== undefined ? { food: item.food } : {}),
+  });
+}
+
 // Itens de mod (M21): id fixo, `itemBase + posição` — ver `mods/types.ts`. Os
 // blocos de mod já viraram item no laço dos blocos, lá em cima.
 for (const mod of ACTIVE_MODS) {

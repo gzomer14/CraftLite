@@ -37,6 +37,8 @@ export type SkinDetail =
   | { kind: 'band'; part: string; color: Rgb; y: number; h: number }
   /** Manchas irregulares determinísticas (vaca, slime). */
   | { kind: 'patch'; part: string; color: Rgb; count: number; radius: number }
+  /** Sela no meio do lombo: o topo e a metade de cima dos dois lados (M27). */
+  | { kind: 'saddle'; part: string; color: Rgb }
   /** Escurece (amount < 1) ou clareia (> 1) a parte inteira. */
   | { kind: 'shade'; part: string; amount: number };
 
@@ -139,6 +141,15 @@ function applyDetail(
         faceRect(part, FACE_ORDER[f], RECT);
         const y = RECT[1] + Math.round(detail.y * RECT[3]);
         rect(data, size, RECT[0], y, RECT[2], detail.h, detail.color);
+      }
+      break;
+    }
+    case 'saddle': {
+      faceRect(part, 'top', RECT);
+      rect(data, size, RECT[0], RECT[1] + Math.round(RECT[3] * 0.32), RECT[2], Math.round(RECT[3] * 0.36), detail.color);
+      for (const side of ['east', 'west'] as const) {
+        faceRect(part, side, RECT);
+        rect(data, size, RECT[0] + Math.round(RECT[2] * 0.32), RECT[1], Math.round(RECT[2] * 0.36), Math.round(RECT[3] / 2), detail.color);
       }
       break;
     }

@@ -12,6 +12,36 @@ e do README — elas não têm grid por arquivo porque o registro não existia a
 
 ---
 
+## 2026-12-24 18:28 UTC · Melhorias do relatório, 4 de 4: os bichos do M27
+
+**Pedido do usuário** — “Pode seguir com todas as melhorias levantadas no documento, gostei delas”.
+
+**Resultado.** Cavalo (três pelagens, doma montando, sela, joystick conduz e pula dois blocos), gato
+(domado com bacalhau; o creeper foge e apaga o pavio), coelho aos pulinhos, bacalhau e salmão vivos.
+Pensado para o T0: são mobs do mesmo pool e do mesmo teto, as peles não passam de 64 camadas, as
+vozes são curtas e nascem sob demanda, e montar não acrescenta conta por tick. Na sala, o convidado
+vê os bichos mas não monta. Guia e etiqueta de nome continuam por fazer.
+
+| Ação | Arquivo | O que mudou |
+|---|---|---|
+| `+` | `src/data/animals.ts` | Tabelas dos cinco bichos: traços, nascimento e peles. |
+| `+` | `src/game/steed.ts` | Domar, selar, conduzir e descer. |
+| `~` | `src/data/mobs.ts`, `src/data/mobskins.ts`, `src/data/mobmodels.ts` | Traços `coats`, `mount`, `hops`, `aquatic`, `fears`; quatro modelos. |
+| `~` | `src/data/items.ts`, `src/data/itemart.ts`, `src/data/recipes.ts`, `src/data/smelting.ts`, `src/data/fishing.ts` | Sela, coelho e salmão, crus e assados; salmão na pesca. |
+| `~` | `src/data/strings/*.ts`, `src/audio/synth.ts`, `src/audio/engine.ts` | Nomes, avisos, legendas e vozes (com `length`). |
+| `~` | `src/entity/mobstore.ts`, `mobs.ts`, `mobrules.ts`, `mobpick.ts`, `husbandry.ts`, `ai/goals.ts` | Montado, pulinho, peixe que não sai da água, medo, sela que cai na morte. |
+| `~` | `src/render/skingen.ts`, `src/render/entityatlas.ts` | Detalhe `saddle`; camadas sem repetição. |
+| `~` | `src/game/vehicles.ts`, `session.ts`, `sessionbuild.ts`, `mobclick.ts`, `sessionwiring.ts`, `spawnplacement.ts` | Cavalo entre os veículos; câmera interpolada; morrer solta; a flecha não fere a própria montaria. |
+| `~` | `src/input/playeractions.ts`, `src/main.ts`, `src/net/follower.ts` | Só o aperto monta; o pulo vai para o cavalo; convidado não monta. |
+| `+` | `tests/animals.test.ts` | 16 casos. |
+| `~` | `tests/mobs.test.ts`, `tests/fishing.test.ts` | 27 mobs; peixe é bacalhau ou salmão. |
+| `~` | `README.md`, `docs/14-roadmap.md`, `docs/15-status.md`, `docs/16-auditoria.md` | Métricas, M27 e esta sessão. |
+
+**Verificação.** 2.723 testes em 143 arquivos, lint, build e orçamento (327,9 KB em português, 341,6 KB
+em inglês); `npm run smoke`. Bichos e montaria vistos no Chromium. Nada foi visto em aparelho.
+
+---
+
 ## 2026-12-24 18:15 UTC · Melhorias do relatório, 3 de 4: as ideias novas
 
 **Pedido do usuário** — “Pode seguir com todas as melhorias levantadas no documento, gostei delas”.

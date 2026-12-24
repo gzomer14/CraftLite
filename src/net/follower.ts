@@ -34,6 +34,8 @@ export function makeFollower(session: Session): void {
   session.spawner.tick = noop;
   session.mobs.tick = noop;
   session.travel.tick = () => false;
+  // Os bichos daqui são bonecos: montar num deles não moveria o do anfitrião.
+  session.vehicles.steed.interact = () => false;
 
   // Chunk novo: as estruturas saem da seed igual nos dois aparelhos, e a luz
   // costura; bicho e aldeão, não — eles chegam do anfitrião.

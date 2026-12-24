@@ -448,6 +448,8 @@ export const EN: Readonly<Record<StringKey, string>> = {
   // src/game/session.ts
   'msg.rain': 'It started to rain',
   'msg.tamed': 'Tamed!',
+  'msg.tame_first': 'Tame the horse first: ride it until it accepts you',
+  'msg.needs_saddle': 'Put a saddle on to steer the horse',
   'msg.not_tamed': 'Not this time',
   'msg.no_trade': 'The villager does not want to trade with you',
   // src/game/sleep.ts
@@ -474,6 +476,9 @@ export const EN: Readonly<Record<StringKey, string>> = {
   'sub.enderman_ambient': 'Enderman mutters',
   'sub.enderman_teleport': 'Enderman teleports',
   'sub.wolf_ambient': 'Wolf growls',
+  'sub.horse_ambient': 'Horse neighs',
+  'sub.cat_ambient': 'Cat meows',
+  'sub.rabbit_ambient': 'Rabbit squeaks',
   'sub.cow_ambient': 'Cow moos',
   'sub.pig_ambient': 'Pig oinks',
   'sub.sheep_ambient': 'Sheep baahs',

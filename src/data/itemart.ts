@@ -183,6 +183,25 @@ export const SHAPES: Record<string, readonly string[]> = {
     '......MmmM......',
     '.......MM.......',
   ],
+  // Sela de perfil (M27): assento em `m`, estribo pendurado em `a`.
+  saddle: [
+    '................',
+    '................',
+    '................',
+    '..MM........MM..',
+    '..MmM......Mmd..',
+    '..MmmMMMMMMmmd..',
+    '..dmmmmmmmmmmd..',
+    '...dmmmmmmmmd...',
+    '...dmmmmmmmmd...',
+    '....dmmddmmd....',
+    '.....dd..dd.....',
+    '.....d....d.....',
+    '....AA....AA....',
+    '....aa....aa....',
+    '................',
+    '................',
+  ],
   boat: [
     '................',
     '................',
@@ -1056,6 +1075,11 @@ const SIMPLE: Record<string, [string, Rgb]> = {
   enchanted_book: ['sheet', [126, 70, 176]],
   cod: ['fish', [190, 164, 116]],
   cooked_cod: ['fish', [206, 140, 74]],
+  // M27: os bichos.
+  rabbit: ['meat', [226, 160, 150]],
+  cooked_rabbit: ['meat', [178, 122, 70]],
+  salmon: ['fish', [204, 92, 78]],
+  cooked_salmon: ['fish', [222, 132, 84]],
   // M16: o que a fortaleza do Nether dá e o que a poção pede.
   blaze_rod: ['rod', [242, 184, 62]],
   blaze_powder: ['dust', [238, 150, 40]],
@@ -1119,6 +1143,8 @@ function buildArt(): Record<string, ItemArt> {
   out.mushroom_stew = { shape: 'stew', color: WOOD, accent: [168, 112, 70] };
   out.shears = { shape: 'shears', color: [214, 214, 220], accent: [160, 60, 50] };
   // M14: a vara é o cabo de madeira, e a linha, o acento.
+  // M27: a sela, com o estribo de ferro.
+  out.saddle = { shape: 'saddle', color: [150, 84, 44], accent: IRON };
   out.fishing_rod = { shape: 'fishing_rod', color: WOOD, accent: [226, 226, 222] };
   // M10: a bússola em ferro com face clara, o relógio em ouro com o disco do
   // céu; o mapa em papel, com a terra no principal e a água no acento.

@@ -120,6 +120,8 @@ export const RECIPES: readonly Recipe[] = [
   { type: 'shaped', pattern: ['SSS'], key: { S: 'sugar_cane' }, result: { item: 'paper', count: 3 } },
   { type: 'shapeless', ingredients: ['paper', 'paper', 'paper', 'leather'], result: { item: 'book', count: 1 } },
   { type: 'shaped', pattern: ['PPP', 'BBB', 'PPP'], key: { P: '#planks', B: 'book' }, result: { item: 'bookshelf', count: 1 } },
+  // M27: no gênero antigo a sela só saía de baú; numa sessão de celular, ninguém achava.
+  { type: 'shaped', pattern: ['.L.', 'LIL'], key: { L: 'leather', I: 'iron_ingot' }, result: { item: 'saddle', count: 1 } },
   { type: 'shaped', pattern: ['WWW'], key: { W: 'wheat' }, result: { item: 'bread', count: 1 } },
   { type: 'shaped', pattern: ['III', 'III', 'III'], key: { I: 'iron_ingot' }, result: { item: 'iron_block', count: 1 } },
   { type: 'shaped', pattern: ['GGG', 'GGG', 'GGG'], key: { G: 'gold_ingot' }, result: { item: 'gold_block', count: 1 } },

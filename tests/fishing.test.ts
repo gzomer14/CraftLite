@@ -85,8 +85,9 @@ describe('itens da pesca', () => {
   it('o anzol traz quase sempre peixe, e todo item da tabela existe', () => {
     for (const entry of FISHING_LOOT) expect(ITEM_BY_NAME.has(entry.item), entry.item).toBe(true);
     const rng = lcg(7);
+    // Bacalhau e, desde o M27, salmão.
     let cod = 0;
-    for (let i = 0; i < 1000; i++) if (rollCatch(rng()) === 'cod') cod++;
+    for (let i = 0; i < 1000; i++) if (/^(cod|salmon)$/.test(rollCatch(rng()))) cod++;
     expect(cod).toBeGreaterThan(780);
     expect(cod).toBeLessThan(920);
   });

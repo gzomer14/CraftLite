@@ -11,7 +11,7 @@
  */
 
 import { defOf } from '../../data/blocks';
-import { mobDef, type GoalName } from '../../data/mobs';
+import { MOB_BY_NAME, mobDef, type GoalName } from '../../data/mobs';
 import { ITEM_BY_NAME } from '../../data/items';
 import { FLAG_TAMED, turnTowards, type MobStore } from '../mobstore';
 import { keepLured } from '../mobcare';
@@ -90,6 +90,9 @@ const DOOR_AT = new Int32Array(3);
 const BREED_RANGE = 8;
 /** Distância em que o filhote nasce. */
 const BREED_TOUCH = 1.6;
+/** De quão longe o creeper percebe o gato, e por quantos ticks corre dele. */
+const FEAR_RANGE = 6;
+const FEAR_TICKS = 20;
 /** Distância em que o esqueleto recua em vez de avançar. */
 const SHOOT_MIN = 5;
 
@@ -128,6 +131,29 @@ export const GOALS: Record<BaseGoalName, Goal> = {
         1.6,
       );
     }
+    return true;
+  },
+
+  /**
+   * Foge do bicho que teme (M27: creeper e gato), e o pavio apaga. A procura
+   * roda a cada 10 ticks, e só para quem tem o traço.
+   */
+  avoidFeared(ctx, i) {
+    const s = ctx.store;
+    const feared = mobDef(s.type[i]).traits.fears;
+    if (feared !== undefined && s.age[i] % 10 === 0) {
+      const from = nearestOfType(s, i, MOB_BY_NAME.get(feared)?.id ?? -1, FEAR_RANGE);
+      if (from >= 0) {
+        const dx = s.x[i] - s.x[from];
+        const dz = s.z[i] - s.z[from];
+        const length = Math.hypot(dx, dz) || 1;
+        s.setMoveTarget(i, s.x[i] + (dx / length) * 8, s.y[i], s.z[i] + (dz / length) * 8, 1.2);
+        s.panicTicks[i] = FEAR_TICKS;
+        s.fuse[i] = -1;
+      }
+    }
+    if (s.panicTicks[i] <= 0) return false;
+    s.panicTicks[i]--;
     return true;
   },
 
@@ -418,6 +444,20 @@ function findMate(ctx: AiContext, i: number): number {
     const dy = s.y[k] - s.y[i];
     const dz = s.z[k] - s.z[i];
     const distance = dx * dx + dy * dy + dz * dz;
+    if (distance >= bestDistance) continue;
+    bestDistance = distance;
+    best = k;
+  }
+  return best;
+}
+
+/** O mob de um tipo mais perto de `i`, dentro de `range` blocos, ou −1. */
+function nearestOfType(s: MobStore, i: number, type: number, range: number): number {
+  let best = -1;
+  let bestDistance = range * range;
+  for (let k = 0; k < s.active; k++) {
+    if (s.type[k] !== type) continue;
+    const distance = (s.x[k] - s.x[i]) ** 2 + (s.y[k] - s.y[i]) ** 2 + (s.z[k] - s.z[i]) ** 2;
     if (distance >= bestDistance) continue;
     bestDistance = distance;
     best = k;

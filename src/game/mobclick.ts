@@ -1,6 +1,6 @@
 /**
  * Clique direito mirando um mob (saiu de `session.ts` no M18): conversa com o
- * aldeão, ação de item no bicho, domar e dar comida.
+ * aldeão, ação de item no bicho, domar, dar comida e montar.
  */
 
 import { t } from '../core/i18n';
@@ -13,7 +13,7 @@ import type { Session, SessionEvents } from './session';
  * Devolve true se o mob consumiu o clique.
  */
 export function useOnMob(
-  s: Session, events: SessionEvents, dx: number, dy: number, dz: number,
+  s: Session, events: SessionEvents, dx: number, dy: number, dz: number, fresh: boolean,
 ): boolean {
   const eyeY = s.player.y + s.player.eyeHeight;
   const index = s.mobs.pickTarget(
@@ -24,9 +24,8 @@ export function useOnMob(
   if (s.villages.isVillager(index)) return talkTo(s, events, index);
 
   const held = s.inventory.held;
-  if (held === null) return false;
-  const name = itemDef(held.item)?.name;
-  if (name === undefined) return false;
+  const name = held === null ? undefined : itemDef(held.item)?.name;
+  if (held === null || name === undefined) return mount(s, index, undefined, fresh);
 
   // Ações de item em bicho (tesoura, balde na vaca, corante na ovelha).
   if (s.itemUser.onMob(held, index)) return true;
@@ -39,12 +38,17 @@ export function useOnMob(
   }
 
   const feed = s.mobs.tryFeed(index, name);
-  if (feed === 'none') return false;
+  if (feed === 'none') return mount(s, index, name, fresh);
   // Quem acabou de cruzar não come de novo: o item não some à toa.
   if (feed === 'wait') return true;
   if (s.player.mode === 'survival') s.inventory.consumeHeld();
   s.achievements.event('breed');
   return true;
+}
+
+/** Sela ou monta o bicho (`steed.ts`). Quem já pilota algo desce primeiro. */
+function mount(s: Session, index: number, item: string | undefined, fresh: boolean): boolean {
+  return !s.vehicles.isRiding && s.vehicles.steed.interact(index, item, fresh);
 }
 
 /** Abre a troca com o aldeão, se a aldeia dele ainda aceita o jogador. */

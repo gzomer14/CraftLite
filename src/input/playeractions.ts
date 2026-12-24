@@ -95,7 +95,7 @@ export class PlayerActions {
     if (!placing) session.cancelEating();
     if (placing) {
       // Clicar num mob (domar, tosquiar) vence colocar bloco.
-      if (!session.useOnMob(dir[0], dir[1], dir[2])) session.useHeld(!this.wasPlacing);
+      if (!session.useOnMob(dir[0], dir[1], dir[2], !this.wasPlacing)) session.useHeld(!this.wasPlacing);
       hand.swing();
     }
     this.wasPlacing = placing;

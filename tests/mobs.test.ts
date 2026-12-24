@@ -130,10 +130,11 @@ describe('morcego (categoria ambient)', () => {
 });
 
 describe('tabela de mobs', () => {
-  it('tem os 12 mobs do MVP, o aldeão, os do Nether, o morcego, o golem, o afogado e os do M16', () => {
+  it('tem os 12 mobs do MVP, o aldeão, os do Nether, o morcego, o golem, o afogado, os do M16 e os do M27', () => {
     // 12 do MVP + aldeão (M6) + porco zumbi e ghast (M7) + morcego + golem (M9)
     // + afogado (M14) + blaze, bruxa, dragão e cristal do End (M16).
-    expect(MOB_BY_NAME.size).toBe(22);
+    // + cavalo, gato, coelho, bacalhau e salmão (M27).
+    expect(MOB_BY_NAME.size).toBe(27);
     for (const name of MOB_BY_NAME.keys()) {
       const def = MOB_BY_NAME.get(name)!;
       expect(def.model.length).toBeGreaterThan(0);

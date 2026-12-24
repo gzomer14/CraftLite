@@ -224,6 +224,11 @@ export const THING_NAMES_EN: Record<string, string> = {
   cooked_mutton: 'Cooked Mutton',
   cod: 'Raw Cod',
   cooked_cod: 'Cooked Cod',
+  saddle: 'Saddle',
+  rabbit: 'Raw Rabbit',
+  cooked_rabbit: 'Cooked Rabbit',
+  salmon: 'Raw Salmon',
+  cooked_salmon: 'Cooked Salmon',
   melon_slice: 'Melon Slice',
   glistering_melon_slice: 'Glistering Melon Slice',
   rotten_flesh: 'Rotten Flesh',
@@ -330,7 +335,8 @@ export const MOB_NAMES_EN: Record<string, string> = {
   creeper: 'Creeper', slime: 'Slime', villager: 'Villager', bat: 'Bat',
   zombified_piglin: 'Zombie Pigman', ghast: 'Ghast', iron_golem: 'Iron Golem',
   drowned: 'Drowned', blaze: 'Blaze', witch: 'Witch', ender_dragon: 'Ender Dragon',
-  end_crystal: 'End Crystal',
+  end_crystal: 'End Crystal', horse: 'Horse', cat: 'Cat', rabbit: 'Rabbit',
+  cod: 'Cod', salmon: 'Salmon',
 };
 
 export const BIOME_NAMES_EN: Record<string, string> = {

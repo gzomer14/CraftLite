@@ -361,6 +361,7 @@ export class Session {
     this.itemFlow.tick();
     this.spawners.tick(this.player.x, this.player.y, this.player.z);
     this.tickMobs();
+    this.vehicles.syncSteed(this.mobs.store);
   }
 
   /**
@@ -469,8 +470,8 @@ export class Session {
   // --- ações do jogador -----------------------------------------------------
 
   /** Clique direito mirando um mob (`mobclick.ts`). Devolve true se ele consumiu o clique. */
-  useOnMob(dx: number, dy: number, dz: number): boolean {
-    return useOnMob(this, this.events, dx, dy, dz);
+  useOnMob(dx: number, dy: number, dz: number, fresh = true): boolean {
+    return useOnMob(this, this.events, dx, dy, dz, fresh);
   }
 
   /**

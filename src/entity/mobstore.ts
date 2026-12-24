@@ -52,6 +52,9 @@ const FLIGHT_BLEND = 0.12;
 const AIR_BLEND = 0.06;
 const GROUND_FRICTION = 0.6;
 const AIR_FRICTION = 0.91;
+/** Pulinho do coelho (M27): baixo e seguido. */
+const HOP_IMPULSE = 0.27;
+const HOP_COOLDOWN = 8;
 const EPSILON = 0.003;
 /** Queda mais lenta da galinha (doc 07 §2). */
 const GLIDE_MAX_FALL = -0.12;
@@ -151,6 +154,9 @@ export class MobStore {
 
   /** Casa, trabalho, aldeia e trocas de quem mora numa aldeia (M9). */
   readonly village: VillageState;
+
+  /** O bicho que o jogador monta (`game/steed.ts`), ou −1: quem o guia é o jogador. */
+  ridden = -1;
 
   private readonly aabb: Aabb = createAabb();
   private count = 0;
@@ -263,6 +269,8 @@ export class MobStore {
   /** Remove trocando com o último — nada de realocar nem embaralhar. */
   removeAt(i: number): void {
     const last = --this.count;
+    if (this.ridden === i) this.ridden = -1;
+    else if (this.ridden === last) this.ridden = i;
     if (i !== last) {
       copyEntry(this, i, last);
       this.village.copy(i, last);
@@ -275,6 +283,7 @@ export class MobStore {
   }
 
   clear(): void {
+    this.ridden = -1;
     this.count = 0;
   }
 
@@ -391,6 +400,8 @@ export class MobStore {
       if (def.traits.glides === true && this.vy[i] < GLIDE_MAX_FALL) this.vy[i] = GLIDE_MAX_FALL;
     }
 
+    if (def.traits.aquatic === true && inWater) this.keepInWater(world, i);
+
     // Atravessa blocos (M16: dragão, cristal): anda livre, sem colisão.
     if (def.traits.noClip === true) {
       this.x[i] += this.vx[i];
@@ -463,6 +474,12 @@ export class MobStore {
       this.blockedTicks[i] = 0;
     }
     if (this.jumpCooldown[i] > 0) this.jumpCooldown[i]--;
+    // Coelho anda aos pulinhos, e peixe em terra se debate (M27).
+    if (this.onGround[i] === 1 && this.jumpCooldown[i] <= 0
+      && ((def.traits.hops === true && this.hasMove[i] === 1) || (def.traits.aquatic === true && !inWater))) {
+      this.vy[i] = HOP_IMPULSE;
+      this.jumpCooldown[i] = HOP_COOLDOWN;
+    }
 
     // Atrito horizontal.
     const friction = this.onGround[i] === 1 ? GROUND_FRICTION * AIR_FRICTION : AIR_FRICTION;
@@ -475,6 +492,25 @@ export class MobStore {
 
     this.y[i] = Math.max(-8, Math.min(WORLD_HEIGHT + 8, this.y[i]));
     this.updateAnimation(i, result.dx, result.dz);
+  }
+
+  /** Peixe (M27) para na beira e na tona em vez de sair nadando pelo ar. */
+  private keepInWater(world: World, i: number): void {
+    const y = Math.floor(this.y[i] + 0.1);
+    const ahead = world.getBlock(
+      Math.floor(this.x[i] + this.vx[i] * 4), y, Math.floor(this.z[i] + this.vz[i] * 4),
+    );
+    if (defOf(ahead).name !== 'water') {
+      this.vx[i] = 0;
+      this.vz[i] = 0;
+      this.hasMove[i] = 0;
+    }
+    if (this.vy[i] > 0) {
+      const top = Math.floor(this.y[i] + this.height(i) + this.vy[i] + 0.15);
+      if (defOf(world.getBlock(Math.floor(this.x[i]), top, Math.floor(this.z[i]))).name !== 'water') {
+        this.vy[i] = 0;
+      }
+    }
   }
 
   /**

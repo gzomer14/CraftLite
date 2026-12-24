@@ -14,6 +14,7 @@ import { ItemUser } from './itemuser';
 import { PlayerCombat } from './playercombat';
 import { Trading } from './trading';
 import { Travel } from './travel';
+import { Steed } from './steed';
 import { Vehicles } from './vehicles';
 import { Villages } from './village';
 import { Workbench } from './workbench';
@@ -41,7 +42,12 @@ export function buildTravel(s: Session, events: SessionEvents): Travel {
 }
 
 export function buildVehicles(s: Session, events: SessionEvents, carts: Minecarts): Vehicles {
-  return new Vehicles(s.player, carts, {
+  const steed = new Steed(s.player, () => s.mobs, {
+    message: (text) => { events.onMessage?.(text); },
+    sound: (name, x, y, z) => { events.onSound?.(name, x, y, z); },
+    consumeHeld: () => { if (s.player.mode === 'survival') s.inventory.consumeHeld(); },
+  });
+  return new Vehicles(s.player, carts, steed, {
     mounted: (kind) => { s.achievements.event(kind); },
     drop: (stack, x, y, z) => { s.items.spawn(x, y, z, stack); },
     sound: (name, x, y, z) => { events.onSound?.(name, x, y, z); },

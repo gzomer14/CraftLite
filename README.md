@@ -73,8 +73,10 @@ tentar de novo. Trocar duas pilhas que só diferem pelo nome também dispara o s
 convidado na próxima conferência de um segundo.
 
 O [plano de estabilização](docs/14-roadmap.md#estabilização-antes-do-m27) segue com a manutenção
-técnica (M36). O M22 continua em paralelo com os testes em aparelhos reais. O próximo marco de
-conteúdo continua sendo Bichos (M27).
+técnica (M36). O M22 continua em paralelo com os testes em aparelhos reais.
+
+**Bichos (M27, 24/12/2026).** Cavalo que se doma montando e se conduz com sela, gato que espanta o
+creeper, coelho, bacalhau e salmão nadando. Faltam a guia e a etiqueta de nome.
 
 **Roteiro de outubro (2026-10-19).** Uma avaliação geral, ao retomar o projeto, montou o roteiro
 M22–M31 no doc 14: validar em aparelho e declarar o MVP (M22), corrigir os defeitos que ela achou
@@ -232,7 +234,7 @@ sem queda de quadro; heap estável em 20 MB.
 ```bash
 npm install
 npm run dev        # servidor de desenvolvimento
-npm test           # 2707 testes (vitest)
+npm test           # 2723 testes (vitest)
 npm run build      # build de produção com typecheck
 npm run size       # relatório de tamanho; falha se estourar o orçamento
 npm run smoke      # abre o jogo num Chrome headless e joga o roteiro do doc 14 (precisa do build)
@@ -323,7 +325,7 @@ src/
     containers/             inventário, bancada, fornalha, baú, mesa de encantamento,
                             livro de receitas, criativo
 public/                     manifest, service worker, ícones do PWA
-tests/                      2707 testes, incluindo orçamento de performance e de luz
+tests/                      2723 testes, incluindo orçamento de performance e de luz
 scripts/size-report.mjs     orçamento de bundle (falha o build se estourar)
 docs/
   00-visao-geral.md         escopo, tiers de hardware, princípios

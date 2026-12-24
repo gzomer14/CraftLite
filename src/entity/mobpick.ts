@@ -21,6 +21,8 @@ export function pickMob(
   let best = -1;
   let bestDistance = maxDistance;
   for (let i = 0; i < s.active; i++) {
+    // Quem está montado mira por cima do próprio bicho.
+    if (i === s.ridden) continue;
     const width = s.width(i);
     const height = s.height(i);
     const distance = rayBoxDistance(

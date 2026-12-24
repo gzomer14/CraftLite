@@ -6,12 +6,14 @@
  * extraída de outro jogo: as cores abaixo são escolhas do projeto.
  */
 
+import { ANIMAL_SKINS } from './animals';
 import type { SkinRecipe } from '../render/skingen';
 
 /** Preto usado em olhos e bocas — nunca o #000 puro, que fica duro. */
 const INK: [number, number, number] = [26, 24, 28];
 
 export const MOB_SKINS: Record<string, SkinRecipe> = {
+  ...ANIMAL_SKINS,
   /*
    * Jogador. **Não entra no atlas de entidade** — nenhum mob a usa, e o atlas
    * só sobe o que a tabela de mobs pede. Quem a consome é o boneco da tela de

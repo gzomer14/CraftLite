@@ -124,6 +124,8 @@ export function environmentHarm(
     s.fireTicks[i] = 0;
     return s.y[i] < -4 ? 4 : 0;
   }
+  // Peixe fora d'água (M27).
+  if (def.traits.aquatic === true && tickCount % 20 === 0) return 1;
   if (def.traits.burnsInSunlight === true && isDay && skyLight >= 15 && s.fireTicks[i] <= 0) {
     s.fireTicks[i] = SUNLIGHT_FIRE_TICKS;
   }

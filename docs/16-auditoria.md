@@ -12,6 +12,30 @@ e do README — elas não têm grid por arquivo porque o registro não existia a
 
 ---
 
+## 2026-12-24 18:07 UTC · Ferramentas seguradas pelo cabo
+
+**Pedido do usuário** — “as ferramentas elas ficam muito estranhas na mão [...] a ponta virada para
+a direita [...] deixar a ferramenta um pouquinho mais certa [...] Se for pesar muito, deixa como tá”.
+
+**Resultado.** Ferramentas, arco, vara, tocha e afins ficam de pé, presas pelo cabo, com a cabeça
+para a frente; comida, lingote e frasco ficam quase de frente. Continua uma draw call.
+
+| Ação | Arquivo | O que mudou |
+|---|---|---|
+| `+` | `src/render/handpose.ts` | Animação e poses, tiradas de `hand.ts`; poses `tool` e `item`, giradas a partir do raio de visão. |
+| `~` | `src/render/hand.ts` | Pivô no punho, giro no plano do desenho, espelho, descarte do verso; chapa mais fina. |
+| `~` | `src/render/itemmodel.ts` | Quad recortado ao desenho; lateral com a cor de dentro do contorno; sentido das bordas horizontais corrigido. |
+| `~` | `src/data/itemart.ts` | Tabela `GRIPS`; guarda na silhueta da espada (muda também o ícone). |
+| `~` | `src/core/math.ts` | `rotateZ`. |
+| `~` | `tests/hand.test.ts`, `tests/itemmodel.test.ts` | 8 casos: frente visível em qualquer largura, punho na tela e no desenho, golpe, recorte, sentido dos triângulos. |
+| `~` | `README.md`, `docs/15-status.md`, `docs/16-auditoria.md` | Métricas, correção e esta sessão. |
+
+**Verificação.** 2.650 testes em 139 arquivos, lint, build e orçamento de 350 KB (320,9 KB em
+português, 334,3 KB em inglês); `npm run smoke` (15 passos). Visto no Chromium, em 640×360 com toque e em 800×360,
+nos estilos Nítido e Clássico. Nada foi visto em aparelho, e o WebGL1 não foi exercitado.
+
+---
+
 ## 2026-12-24 17:39 UTC · Melhorias do relatório, 1 de 4: visual
 
 **Pedido do usuário** — “Pr 18 mesclado. Pode seguir com todas as melhorias levantadas no

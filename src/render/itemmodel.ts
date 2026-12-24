@@ -26,6 +26,9 @@
  * cor do cabo. É o que separa esta extrusão de "o mesmo quad com um cinza dos
  * lados".
  *
+ * Todo quad é anti-horário visto de fora, então a mão descarta as costas da
+ * casca em vez de sombreá-las (`hand.ts`).
+ *
  * Puro e sem GL: recebe máscara, devolve floats. Roda uma vez por troca de
  * item na mão — nunca por frame.
  */
@@ -97,17 +100,36 @@ export function buildExtrudedSprite(
   const z = thickness / 2;
   let n = 0;
 
-  // Frente e verso: um quad cada, com o recorte de alfa fazendo o resto.
+  /*
+   * Frente e verso: um quad cada, com o recorte de alfa fazendo o resto. O quad
+   * vai só até onde há desenho: a margem transparente do slot é pixel que a GPU
+   * sombreia para jogar fora, e a mão é o que mais cobre tela depois do terreno.
+   */
+  let minX = size, maxX = 0, minY = size, maxY = 0;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (!mask.opaque(x, y)) continue;
+      if (x < minX) minX = x;
+      if (x >= maxX) maxX = x + 1;
+      if (y < minY) minY = y;
+      if (y >= maxY) maxY = y + 1;
+    }
+  }
+  if (maxX === 0) { minX = minY = 0; maxX = maxY = size; }
+  const left = -half + minX * px, right = -half + maxX * px;
+  const top = half - minY * px, bottom = half - maxY * px;
+  const u0 = minX / size, u1 = maxX / size;
+  const v0 = 1 - maxY / size, v1 = 1 - minY / size;
   n = quad(out, n, tile, SHADE_FRONT,
-    -half, -half, z, 0, 0,
-    half, -half, z, 1, 0,
-    half, half, z, 1, 1,
-    -half, half, z, 0, 1);
+    left, bottom, z, u0, v0,
+    right, bottom, z, u1, v0,
+    right, top, z, u1, v1,
+    left, top, z, u0, v1);
   n = quad(out, n, tile, SHADE_BACK,
-    half, -half, -z, 1, 0,
-    -half, -half, -z, 0, 0,
-    -half, half, -z, 0, 1,
-    half, half, -z, 1, 1);
+    right, bottom, -z, u1, v0,
+    left, bottom, -z, u0, v0,
+    left, top, -z, u0, v1,
+    right, top, -z, u1, v1);
 
   /*
    * Bordas verticais (normal em ±X), fundidas ao longo de Y.
@@ -126,7 +148,7 @@ export function buildExtrudedSprite(
       const dir = y < size ? (left && !right ? 1 : (!left && right ? -1 : 0)) : 0;
       if (dir !== runDir) {
         if (runDir !== 0) {
-          n = sideX(out, n, tile, x, runStart, y, runDir, size, px, half, z);
+          n = sideX(out, n, tile, x, runStart, y, runDir, size, px, half, z, edgeInset(mask, x, runStart, y, runDir, true));
         }
         runDir = dir;
         runStart = y;
@@ -144,7 +166,7 @@ export function buildExtrudedSprite(
       const dir = x < size ? (above && !below ? 1 : (!above && below ? -1 : 0)) : 0;
       if (dir !== runDir) {
         if (runDir !== 0) {
-          n = sideY(out, n, tile, y, runStart, x, runDir, size, px, half, z);
+          n = sideY(out, n, tile, y, runStart, x, runDir, size, px, half, z, edgeInset(mask, y, runStart, x, runDir, false));
         }
         runDir = dir;
         runStart = x;
@@ -155,6 +177,25 @@ export function buildExtrudedSprite(
 }
 
 /**
+ * Quantos pixels para dentro a borda busca a cor: 0 ou 1.
+ *
+ * Na folha de 32 px o pixel da beirada é o contorno escuro, e a lateral saía
+ * inteira quase preta — a lâmina de ferro com um lado de carvão. O vizinho de
+ * dentro tem a cor da peça, mas só serve se for opaco na corrida **toda**, senão
+ * o recorte de alfa abre um buraco. No desenho de 16 px a beirada já é a peça.
+ */
+function edgeInset(
+  mask: SpriteMask, at: number, from: number, to: number, dir: number, vertical: boolean,
+): number {
+  if (mask.size <= 16) return 0;
+  const inner = dir > 0 ? at - 2 : at + 1;
+  for (let i = from; i < to; i++) {
+    if (!(vertical ? mask.opaque(inner, i) : mask.opaque(i, inner))) return 0;
+  }
+  return 1;
+}
+
+/**
  * Aresta vertical na divisa `x`, das linhas `y0` a `y1`.
  *
  * `dir` +1 quer dizer que a peça está do lado de `x−1` e a face olha para +X.
@@ -162,12 +203,12 @@ export function buildExtrudedSprite(
  */
 function sideX(
   out: Float32Array, n: number, tile: number, x: number, y0: number, y1: number,
-  dir: number, size: number, px: number, half: number, z: number,
+  dir: number, size: number, px: number, half: number, z: number, inset: number,
 ): number {
   const mx = -half + x * px;
   const top = half - y0 * px;
   const bottom = half - y1 * px;
-  const u = (dir > 0 ? x - 0.5 : x + 0.5) / size;
+  const u = (dir > 0 ? x - 0.5 - inset : x + 0.5 + inset) / size;
   const v0 = 1 - (y0 + 0.5) / size;
   const v1 = 1 - (y1 - 0.5) / size;
   if (dir > 0) {
@@ -187,26 +228,26 @@ function sideX(
 /** Aresta horizontal na divisa `y`, das colunas `x0` a `x1`. */
 function sideY(
   out: Float32Array, n: number, tile: number, y: number, x0: number, x1: number,
-  dir: number, size: number, px: number, half: number, z: number,
+  dir: number, size: number, px: number, half: number, z: number, inset: number,
 ): number {
   const my = half - y * px;
   const left = -half + x0 * px;
   const right = -half + x1 * px;
-  const v = 1 - (dir > 0 ? y - 0.5 : y + 0.5) / size;
+  const v = 1 - (dir > 0 ? y - 0.5 - inset : y + 0.5 + inset) / size;
   const u0 = (x0 + 0.5) / size;
   const u1 = (x1 - 0.5) / size;
   if (dir > 0) {
     return quad(out, n, tile, SHADE_SIDE_Y,
-      left, my, z, u0, v,
-      right, my, z, u1, v,
+      left, my, -z, u0, v,
       right, my, -z, u1, v,
-      left, my, -z, u0, v);
+      right, my, z, u1, v,
+      left, my, z, u0, v);
   }
   return quad(out, n, tile, SHADE_SIDE_Y,
-    left, my, -z, u0, v,
-    right, my, -z, u1, v,
+    left, my, z, u0, v,
     right, my, z, u1, v,
-    left, my, z, u0, v);
+    right, my, -z, u1, v,
+    left, my, -z, u0, v);
 }
 
 /** Dois triângulos a partir de quatro cantos, na ordem dada. */

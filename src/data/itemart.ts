@@ -37,8 +37,8 @@ export interface ItemArt {
    */
   dial?: DialKind;
   /**
-   * Como a mão segura o item (campo, 2026-09-23). Ausente = como ferramenta,
-   * de lado, na diagonal. `'face'` = de frente para quem olha, como quem lê:
+   * Como a mão segura o item (campo, 2026-09-23). Ausente = pelo cabo, se a
+   * silhueta tem um em `GRIPS`; senão, como objeto solto. `'face'` = de frente para quem olha, como quem lê:
    * bússola, relógio e mapa, que de lado viravam uma fita e não se lia a agulha.
    */
   hold?: 'face';
@@ -228,12 +228,12 @@ export const SHAPES: Record<string, readonly string[]> = {
     '........MmmM....',
     '.......MmmM.....',
     '......MmmM......',
-    '.....MmmM.......',
-    '....aMmM........',
-    '...aAdM.........',
-    '..aaA...........',
-    '..aA............',
-    '.aa.............',
+    '...d.MmmM.......',
+    '...ddMmM........',
+    '....ddM.........',
+    '...aAdd.........',
+    '..aA..dd........',
+    '.aA.............',
     '................',
     '................',
   ],
@@ -933,6 +933,33 @@ SHAPES.bottle = [
   '................',
   '................',
 ];
+
+/**
+ * Por onde a mão pega cada silhueta que tem cabo (2026-12-24).
+ *
+ * `x`/`y` são o punho no desenho, em pixels de 16×16 com `y` para baixo, e `lean`
+ * o giro em radianos que põe o cabo de pé (o desenho é inclinado para caber no
+ * slot). `flip` espelha o desenho: a linha da vara cai do lado de fora, longe do
+ * jogador. Silhueta fora daqui é segurada como objeto: comida, lingote, frasco.
+ */
+export interface Grip { x: number; y: number; lean: number; flip?: true }
+
+const DIAGONAL = Math.PI / 4;
+
+export const GRIPS: Record<string, Grip> = {
+  pickaxe: { x: 4, y: 12, lean: 0.4 },
+  axe: { x: 4, y: 12, lean: 0.4 },
+  shovel: { x: 4, y: 12, lean: 0.46 },
+  hoe: { x: 5, y: 12, lean: 0.42 },
+  sword: { x: 3, y: 12.5, lean: DIAGONAL },
+  rod: { x: 4, y: 11, lean: DIAGONAL },
+  fishing_rod: { x: 3.5, y: 11.5, lean: -0.1, flip: true },
+  bone: { x: 3.5, y: 12, lean: DIAGONAL },
+  arrow: { x: 3.5, y: 12, lean: DIAGONAL },
+  shears: { x: 5, y: 10.5, lean: DIAGONAL },
+  bow: { x: 7, y: 12.5, lean: -0.1 },
+  torch: { x: 8, y: 12.5, lean: 0 },
+};
 
 // --- paleta -----------------------------------------------------------------
 

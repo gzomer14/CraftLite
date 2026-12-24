@@ -8,10 +8,12 @@
  * não há log e não há teste de render neste projeto.
  */
 import { describe, expect, it } from 'vitest';
-import { handPose, HandAnimation, HAND_FOV, SWING_TICKS, type HandPose } from '../src/render/hand';
-import { ITEM_ART } from '../src/data/itemart';
+import {
+  createPose, handPose, HandAnimation, HAND_FOV, SWING_TICKS, type HandHold, type HandPose,
+} from '../src/render/handpose';
+import { GRIPS, ITEM_ART, SHAPES } from '../src/data/itemart';
 
-const pose = (): HandPose => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, scale: 1 });
+const pose = createPose;
 
 /** Meia-altura e meia-largura visíveis na distância da mão. */
 function halfExtents(p: HandPose, aspect: number): { w: number; h: number } {
@@ -138,12 +140,12 @@ describe('pose de leitura (bússola, relógio e mapa)', () => {
   it('de frente para quem olha, e dentro da tela em qualquer ponto do golpe', () => {
     for (const aspect of ASPECTS) {
       for (let step = 0; step <= 10; step++) {
-        const p = handPose(step / 10, 0, aspect, pose(), true);
+        const p = handPose(step / 10, 0, aspect, pose(), 'face');
         const { w, h } = halfExtents(p, aspect);
         expect(Math.abs(p.x)).toBeLessThan(w);
         expect(Math.abs(p.y)).toBeLessThan(h);
       }
-      const rest = handPose(0, 0, aspect, pose(), true);
+      const rest = handPose(0, 0, aspect, pose(), 'face');
       const tool = handPose(0, 0, aspect, pose());
       // Quase sem giro de lado — a ferramenta gira 0,62 rad.
       expect(Math.abs(rest.yaw)).toBeLessThan(0.2);
@@ -156,5 +158,75 @@ describe('pose de leitura (bússola, relógio e mapa)', () => {
     expect(ITEM_ART.clock.hold).toBe('face');
     expect(ITEM_ART.map.hold).toBe('face');
     expect(ITEM_ART.iron_sword.hold).toBeUndefined();
+  });
+});
+
+/*
+ * Ferramenta segurada pelo cabo (relato do usuário, 2026-12-24: "ficam muito
+ * estranhas na mão [...] a ponta virada para a direita"). O giro era fixo no
+ * eixo da câmera, e no canto de uma tela larga a chapa ficava de perfil.
+ */
+describe('ferramenta e item na mão', () => {
+  /** Quanto da frente do desenho o olho vê: 1 = de frente, 0 = de perfil. */
+  function facingEye(p: HandPose): number {
+    const len = Math.hypot(p.x, p.z);
+    // Normal da chapa (+Z girado em Y) contra a direção da mão até o olho.
+    return (Math.sin(p.yaw) * -p.x + Math.cos(p.yaw) * -p.z) / len;
+  }
+
+  it('mostra a frente do desenho, igual em qualquer largura de tela', () => {
+    for (const hold of ['tool', 'item'] as HandHold[]) {
+      const base = facingEye(handPose(0, Math.PI / 2, 1, pose(), hold));
+      expect(base, hold).toBeGreaterThan(0.75);
+      expect(base, `${hold} ainda precisa de um lado à mostra`).toBeLessThan(0.97);
+      for (const aspect of ASPECTS) {
+        expect(facingEye(handPose(0, Math.PI / 2, aspect, pose(), hold)), `${hold} em ${aspect}`)
+          .toBeCloseTo(base, 2);
+      }
+    }
+  });
+
+  it('o punho fica na tela em qualquer ponto do golpe', () => {
+    for (const hold of ['tool', 'item'] as HandHold[]) {
+      for (const aspect of ASPECTS) {
+        for (let step = 0; step <= 10; step++) {
+          const p = handPose(step / 10, 0, aspect, pose(), hold);
+          const { w, h } = halfExtents(p, aspect);
+          expect(Math.abs(p.x)).toBeLessThan(w);
+          expect(Math.abs(p.y)).toBeLessThan(h);
+        }
+      }
+    }
+  });
+
+  it('a ponta aponta para a mira, e o golpe a derruba para a frente', () => {
+    const rest = handPose(0, 0, 1.78, pose(), 'tool');
+    const hit = handPose(0.5, 0, 1.78, pose(), 'tool');
+    // Rolar positivo leva a ponta para a esquerda, que é onde a mira está.
+    expect(rest.roll).toBeGreaterThan(0);
+    expect(hit.roll).toBeGreaterThan(rest.roll + 0.8);
+    expect(handPose(1, 0, 1.78, pose(), 'tool').roll).toBeCloseTo(rest.roll, 6);
+  });
+
+  it('todo punho cai em cima do desenho, e no pé dele', () => {
+    for (const shape of Object.keys(GRIPS)) {
+      const rows = SHAPES[shape];
+      expect(rows, shape).toBeDefined();
+      const { x, y } = GRIPS[shape];
+      let near = false;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          near ||= (rows[Math.floor(y) + dy]?.[Math.floor(x) + dx] ?? '.') !== '.';
+        }
+      }
+      expect(near, `${shape}: punho no vazio`).toBe(true);
+      expect(y, `${shape}: punho no alto`).toBeGreaterThan(8);
+    }
+  });
+
+  it('as cinco ferramentas têm punho', () => {
+    for (const kind of ['pickaxe', 'axe', 'shovel', 'hoe', 'sword']) {
+      expect(GRIPS[ITEM_ART[`iron_${kind}`].shape], kind).toBeDefined();
+    }
   });
 });

@@ -27,11 +27,12 @@
 
 import { inventoryTintOf } from '../data/tints';
 import {
-  createMat4, identity, multiply, perspective, rotateX, rotateY, scaleMat, translate, type Mat4,
+  createMat4, identity, multiply, perspective, rotateX, rotateY, rotateZ, scaleMat, translate, type Mat4,
 } from '../core/math';
 import { defOf, makeState, texOf, AIR } from '../data/blocks';
 import { itemDef } from '../data/items';
-import { ITEM_ART } from '../data/itemart';
+import { GRIPS, ITEM_ART } from '../data/itemart';
+import { HAND_FOV, HandAnimation, createPose, handPose, type HandHold, type HandPose } from './handpose';
 import {
   ITEM_FLOATS_PER_VERTEX, buildExtrudedSprite, extrudedVertexCapacity, maskFromSheet,
 } from './itemmodel';
@@ -42,64 +43,6 @@ import type { ItemSheet } from './itemsprites';
 import { ATLAS_TEXEL_300 } from './shaders/atlaspages';
 import { withDefines } from './shaders/terrain.glsl';
 
-/** FOV da mão, menor que o do mundo (doc 01 §191). Exportado para o teste
- * poder conferir que a pose cai dentro do frustum. */
-export const HAND_FOV = 55 * (Math.PI / 180);
-/** Ticks que um balanço completo leva. */
-export const SWING_TICKS = 6;
-
-/**
- * Estado da animação da mão — golpe e balanço de caminhada.
- *
- * Fica fora do `HandRenderer` porque é aritmética pura: assim dá para testar
- * sem GL, e o que precisava de teste é justamente a regra abaixo.
- *
- * **`tick()` tem que ser chamado todo tick de simulação, sem exceção**, mesmo
- * com uma tela de contêiner aberta e mesmo parado. Ele é quem iguala
- * `previous` a `current`; parar de chamá-lo congela os dois em valores
- * diferentes, e aí `swingAt(alpha)` varre o golpe inteiro a cada frame, para
- * sempre. Era o que acontecia ao abrir a bancada com a mão vazia: a guarda de
- * "tela aberta" saía do tick antes da mão, e ela vibrava para frente e para
- * trás até fechar a tela (relato de campo 2026-09-12).
- */
-export class HandAnimation {
-  private swingTicks = 0;
-  private prevSwingTicks = 0;
-  private bob = 0;
-  private prevBob = 0;
-
-  /** Dispara o balanço. Um golpe em curso não é reiniciado. */
-  swing(): void {
-    if (this.swingTicks <= 0) this.swingTicks = SWING_TICKS;
-  }
-
-  /** true quando a mão está parada — a pose não depende mais de `alpha`. */
-  get settled(): boolean {
-    return this.swingTicks === 0 && this.prevSwingTicks === 0;
-  }
-
-  /** `speed` é o deslocamento horizontal do jogador no tick. */
-  tick(speed: number): void {
-    this.prevSwingTicks = this.swingTicks;
-    this.prevBob = this.bob;
-    if (this.swingTicks > 0) this.swingTicks--;
-    this.bob += Math.min(speed, 0.4) * 1.6;
-    if (this.bob > Math.PI * 2) {
-      this.bob -= Math.PI * 2;
-      this.prevBob -= Math.PI * 2;
-    }
-  }
-
-  /** Fase do golpe em 0..1, interpolada para o frame. */
-  swingAt(alpha: number): number {
-    return lerpTicks(this.prevSwingTicks, this.swingTicks, alpha) / SWING_TICKS;
-  }
-
-  /** Fase do balanço de caminhada, em radianos. */
-  bobAt(alpha: number): number {
-    return lerpTicks(this.prevBob, this.bob, alpha);
-  }
-}
 /** Face de cima, na ordem do terreno (+X, −X, +Y, −Y, +Z, −Z). */
 const TOP_FACE = 2;
 
@@ -213,83 +156,6 @@ void main() {
 }
 `;
 
-/**
- * Pose da mão, em espaço de view (a câmera é a origem, olhando para −Z).
- *
- * Os números saíram de olhar a tela: a mão fica no canto inferior direito, um
- * pouco à frente do near plane, inclinada para dentro. `swing` a puxa para
- * baixo e a gira, que é o gesto de bater.
- */
-export interface HandPose {
-  x: number;
-  y: number;
-  z: number;
-  yaw: number;
-  pitch: number;
-  scale: number;
-}
-
-/**
- * Pose para um instante do balanço e do passo.
- *
- * `swing` 0..1 é o golpe, `bob` a fase do caminhar em radianos e `aspect` a
- * proporção da tela. Separado do resto porque é pura matemática — dá para
- * testar sem GL, e foi o que pegou a primeira versão desenhando a mão **fora
- * do frustum**.
- *
- * A posição é **ancorada nas bordas da projeção**, não em números fixos: a
- * meia-altura visível na distância `z` é `tan(fov/2)·|z|`, e a meia-largura é
- * essa altura vezes o aspecto. Com coordenadas fixas a mão que fica no canto
- * de um celular em paisagem sai da tela num monitor 21:9, e some de vez em
- * retrato.
- */
-export function handPose(
-  swing: number, bob: number, aspect: number, out: HandPose, facing = false,
-): HandPose {
-  // Meia senoide: sai da posição de descanso, vai ao extremo e volta.
-  const arc = Math.sin(swing * Math.PI);
-  if (facing) return facingPose(arc, bob, aspect, out);
-  const z = -0.78 + arc * 0.06;
-  const halfHeight = Math.tan(HAND_FOV / 2) * Math.abs(z);
-  const halfWidth = halfHeight * aspect;
-
-  out.z = z;
-  // 0.70 da borda direita e 0.74 da inferior: o item fica no canto, longe da
-  // mira, e com a base cortada pela borda como se saísse de baixo da tela.
-  out.x = halfWidth * 0.70 - arc * halfWidth * 0.10 + Math.cos(bob) * halfWidth * 0.02;
-  // O descanso em 0.62 deixa espaço para o golpe descer 0.30 sem que o centro
-  // da mão saia por baixo da tela — junto, 0.92 da meia-altura.
-  out.y = -halfHeight * 0.62 - arc * halfHeight * 0.30
-    + Math.abs(Math.sin(bob)) * halfHeight * 0.04;
-  out.yaw = 0.62 - arc * 0.5;
-  out.pitch = 0.18 + arc * 1.1;
-  // A escala segue a altura visível, senão a mão encolhe em tela estreita.
-  // Era 0,5: o cubo, visto pela diagonal, tomava perto de 40% da altura da tela
-  // e tapava o canto onde se anda (revisão de 2026-12-24).
-  out.scale = halfHeight * 0.36;
-  return out;
-}
-
-/**
- * Pose de leitura (campo, 2026-09-23): bússola, relógio e mapa de frente para
- * quem olha, mais baixos e mais perto do meio que a ferramenta, quase sem giro.
- * Na pose de ferramenta — 35° de lado e inclinada — a face do mostrador virava
- * uma fita, e não se via para onde a agulha apontava.
- */
-function facingPose(arc: number, bob: number, aspect: number, out: HandPose): HandPose {
-  const z = -0.78 + arc * 0.04;
-  const halfHeight = Math.tan(HAND_FOV / 2) * Math.abs(z);
-  const halfWidth = halfHeight * aspect;
-  out.z = z;
-  out.x = halfWidth * 0.42 - arc * halfWidth * 0.05 + Math.cos(bob) * halfWidth * 0.015;
-  out.y = -halfHeight * 0.5 - arc * halfHeight * 0.12
-    + Math.abs(Math.sin(bob)) * halfHeight * 0.03;
-  out.yaw = 0.12 - arc * 0.2;
-  out.pitch = -0.32 + arc * 0.4;
-  out.scale = halfHeight * 0.36;
-  return out;
-}
-
 export class HandRenderer {
   private readonly ctx: GlContext;
   private readonly atlas: Atlas;
@@ -302,7 +168,7 @@ export class HandRenderer {
   private readonly proj: Mat4 = createMat4();
   private readonly model: Mat4 = createMat4();
   private readonly scratch: Mat4 = createMat4();
-  private readonly pose: HandPose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, scale: 1 };
+  private readonly pose: HandPose = createPose();
 
   /** Item desenhado agora; `-1` é mão vazia. */
   private held = -2;
@@ -311,8 +177,15 @@ export class HandRenderer {
   /** Tile atual de um item — a folha de `ItemSprites`, com o quadro do mostrador. */
   tileOf: ((item: number) => number | undefined) | null = null;
   private mode = 2;
-  /** Item de leitura na mão: pose de frente (`ItemArt.hold`). */
-  private facing = false;
+  /** Como o item é segurado: escolhe a pose (`handpose.ts`). */
+  private hold: HandHold = 'block';
+  /** Ponto do modelo que fica na mão, e em volta do qual ele gira. */
+  private gripX = 0;
+  private gripY = 0;
+  /** Giro que põe o cabo de pé: o desenho do sprite é inclinado. */
+  private lean = 0;
+  /** −1 espelha o desenho (`Grip.flip`). */
+  private mirror = 1;
   /** Tint do bloco na mão (lã colorida); branco para o resto. */
   private readonly tint = new Float32Array([1, 1, 1]);
   private vertexCount = 0;
@@ -396,7 +269,10 @@ export class HandRenderer {
     this.held = item;
     this.heldTile = tile;
     const name = item < 0 ? undefined : itemDef(item)?.name;
-    this.facing = name !== undefined && ITEM_ART[name]?.hold === 'face';
+    const art = name === undefined ? undefined : ITEM_ART[name];
+    this.hold = 'block';
+    this.gripX = this.gripY = this.lean = 0;
+    this.mirror = 1;
 
     if (item < 0) {
       this.mode = 2;
@@ -427,6 +303,15 @@ export class HandRenderer {
             maskFromSheet(this.sheet.pixels, this.sheet.width, this.sheet.columns, size, tile),
             tile, SPRITE_HALF, SPRITE_THICKNESS,
           );
+          const grip = art === undefined ? undefined : GRIPS[art.shape];
+          this.hold = art?.hold ?? (grip === undefined ? 'item' : 'tool');
+          if (this.hold === 'tool' && grip !== undefined) {
+            // Do pixel do desenho (y para baixo) para a unidade do modelo.
+            this.gripX = (grip.x / 8 - 1) * SPRITE_HALF;
+            this.gripY = (1 - grip.y / 8) * SPRITE_HALF;
+            this.lean = grip.lean;
+            this.mirror = grip.flip === true ? -1 : 1;
+          }
         }
       }
     }
@@ -454,9 +339,9 @@ export class HandRenderer {
 
     const swing = this.animation.swingAt(alpha);
     const bob = this.animation.bobAt(alpha);
-    const pose = handPose(swing, bob, aspect, this.pose, this.facing);
+    const pose = handPose(swing, bob, aspect, this.pose, this.hold);
 
-    // model = T(pose) · Ry · Rx · S — montado a cada frame em matrizes que já
+    // model = T(pose) · Ry · Rx · Rz · S · T(−punho) — montado a cada frame em matrizes que já
     // existem, sem alocar.
     identity(this.model);
     translate(this.model, pose.x, pose.y, pose.z);
@@ -466,8 +351,12 @@ export class HandRenderer {
     identity(this.scratch);
     rotateX(this.scratch, pose.pitch);
     multiply(this.model, this.model, this.scratch);
+    rotateZ(this.scratch, pose.roll + this.lean);
+    multiply(this.model, this.model, this.scratch);
     identity(this.scratch);
-    scaleMat(this.scratch, pose.scale, pose.scale, pose.scale);
+    scaleMat(this.scratch, pose.scale * this.mirror, pose.scale, pose.scale);
+    this.scratch[12] = -this.gripX * pose.scale * this.mirror;
+    this.scratch[13] = -this.gripY * pose.scale;
     multiply(this.model, this.model, this.scratch);
 
     // A profundidade limpa é o que impede a mão de entrar na parede.
@@ -510,8 +399,16 @@ export class HandRenderer {
     }
 
     gl.enable(gl.DEPTH_TEST);
-    gl.disable(gl.CULL_FACE);
+    /*
+     * O sprite extrudado é uma casca fechada: sem o verso, a GPU sombreia metade
+     * dos pixels. É o que paga a ferramenta maior e de frente num aparelho fraco.
+     * Espelhada, a casca vira do avesso, e o sentido vira junto. O cubo e a caixa
+     * não têm sentido uniforme (`FACE_CORNERS`) e seguem sem descarte.
+     */
+    if (this.mode === 1) gl.frontFace(this.mirror < 0 ? gl.CW : gl.CCW);
+    else gl.disable(gl.CULL_FACE);
     gl.drawArrays(gl.TRIANGLES, 0, this.vertexCount);
+    gl.frontFace(gl.CCW);
     gl.enable(gl.CULL_FACE);
 
     for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
@@ -525,11 +422,6 @@ export class HandRenderer {
     gl.deleteTexture(this.sprites);
     gl.deleteProgram(this.program);
   }
-}
-
-/** Interpola dois valores de tick, para o balanço não andar a 20 Hz na tela. */
-function lerpTicks(previous: number, current: number, alpha: number): number {
-  return previous + (current - previous) * alpha;
 }
 
 /**
@@ -633,10 +525,10 @@ const SPRITE_HALF = 0.75;
 /**
  * Espessura da chapa, em unidades de modelo.
  *
- * Dois pixels do sprite. Um só quase não se vê de frente; quatro fazem a
- * espada parecer um tijolo — este é o número que o gênero usa e que lê como
- * "objeto fino, mas objeto".
+ * Quase um pixel e meio do sprite. Eram dois enquanto a chapa era vista de
+ * perfil; com o desenho virado para o jogador (2026-12-24), dois faziam da
+ * espada uma viga.
  */
-const SPRITE_THICKNESS = (SPRITE_HALF * 2) * (2 / 16);
+const SPRITE_THICKNESS = (SPRITE_HALF * 2) * (1.4 / 16);
 
 const NO_TINT = new Float32Array([1, 1, 1]);
